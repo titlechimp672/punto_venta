@@ -1,0 +1,59 @@
+{% load static %}
+<!-- CSS del Sidebar -->
+<link rel="stylesheet" href="{% static 'css/sidebar.css' %}">
+
+<!-- Sidebar básico temporal -->
+<aside class="sidebar sidebar-loading" id="sidebar">
+    <!-- Logo y Encabezado -->
+    <div class="sidebar-header">
+        <div class="logo-container">
+            <i class="bi bi-shop" style="font-size: 2rem; color: white;"></i>
+            <span class="logo-text">POS System</span>
+        </div>
+        <button class="btn-toggle-sidebar" data-action="toggle-sidebar">
+            <i class="bi bi-list"></i>
+        </button>
+    </div>
+    
+    <!-- Información del Usuario -->
+    <div class="user-info">
+        <div class="user-avatar">
+            <i class="bi bi-person-circle"></i>
+        </div>
+        <div class="user-details">
+            <span class="user-name">{{ user.get_full_name|default:user.username }}</span>
+            <span class="user-role">Usuario</span>
+        </div>
+    </div>
+    
+    <!-- Menú de Navegación -->
+    <nav class="sidebar-nav" id="sidebar-nav" role="navigation" aria-label="Navegación principal">
+        <ul class="nav-list">
+            <!-- Panel de Control -->
+            <li class="nav-item">
+                <a href="{% url 'nucleo:dashboard_cliente' %}" class="nav-link">
+                    <i class="bi bi-speedometer2"></i>
+                    <span class="nav-text">Panel de Control</span>
+                </a>
+            </li>
+            
+            <!-- Crear Negocio -->
+            <li class="nav-item">
+                <a href="{% url 'nucleo:crear_negocio' %}" class="nav-link">
+                    <i class="bi bi-plus-circle"></i>
+                    <span class="nav-text">Crear Negocio</span>
+                </a>
+            </li>
+        </ul>
+    </nav>
+    
+    <!-- Footer del Sidebar -->
+    <div class="sidebar-footer">
+        <a href="#" class="footer-link" data-bs-toggle="tooltip" data-bs-placement="right" title="Ayuda">
+            <i class="bi bi-question-circle"></i>
+        </a>
+        <a href="{% url 'nucleo:logout' %}" class="footer-link text-danger" data-bs-toggle="tooltip" data-bs-placement="right" title="Cerrar Sesión">
+            <i class="bi bi-box-arrow-right"></i>
+        </a>
+    </div>
+</aside>

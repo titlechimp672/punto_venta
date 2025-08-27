@@ -1,0 +1,650 @@
+{% extends 'base/base.html' %}
+{% load static %}
+
+{% block title %}Dashboard - Sistema POS{% endblock %}
+
+<!-- Sin breadcrumb adicional para dashboard -->
+
+{% block sidebar %}
+    {% include 'components/sidebar_cliente.html' %}
+{% endblock %}
+
+{% block extra_css %}
+<style>
+    /* Usar clases personalizadas para evitar conflictos con .custom-card global */
+    .dashboard-card {
+        background: white;
+        border-radius: 15px;
+        padding: 2rem;
+        box-shadow: 0 4px 6px rgba(0,0,0,0.1);
+        border: none;
+        transition: all 0.3s ease;
+    }
+    
+    .dashboard-card:hover {
+        transform: translateY(-5px);
+        box-shadow: 0 8px 15px rgba(0,0,0,0.15);
+    }
+    
+    .dashboard-header {
+        background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+        border-radius: 20px;
+        padding: 2.5rem;
+        margin-bottom: 2rem;
+        box-shadow: 0 8px 32px rgba(102, 126, 234, 0.2);
+        border: none;
+        color: white;
+        position: relative;
+        overflow: hidden;
+    }
+    
+    .dashboard-header::before {
+        content: '';
+        position: absolute;
+        top: -50%;
+        right: -20%;
+        width: 400px;
+        height: 400px;
+        background: rgba(255, 255, 255, 0.1);
+        border-radius: 50%;
+        z-index: 1;
+    }
+    
+    .dashboard-header > * {
+        position: relative;
+        z-index: 2;
+    }
+    
+    .welcome-title {
+        font-size: 2.5rem;
+        font-weight: 700;
+        color: white;
+        text-shadow: 0 2px 4px rgba(0, 0, 0, 0.1);
+        line-height: 1.2;
+    }
+    
+    .welcome-subtitle {
+        font-size: 1.1rem;
+        color: rgba(255, 255, 255, 0.9);
+        line-height: 1.5;
+        max-width: 500px;
+    }
+    
+    .quick-stats {
+        margin-top: 1.5rem;
+    }
+    
+    .stat-badge {
+        background: rgba(255, 255, 255, 0.15);
+        backdrop-filter: blur(10px);
+        border: 1px solid rgba(255, 255, 255, 0.2);
+        border-radius: 25px;
+        padding: 0.6rem 1.2rem;
+        color: white;
+        font-size: 0.9rem;
+        display: inline-flex;
+        align-items: center;
+        white-space: nowrap;
+        transition: all 0.3s ease;
+    }
+    
+    .stat-badge:hover {
+        background: rgba(255, 255, 255, 0.25);
+        transform: translateY(-2px);
+    }
+    
+    .action-buttons .btn-primary {
+        background: rgba(255, 255, 255, 0.2);
+        border: 2px solid rgba(255, 255, 255, 0.3);
+        color: white;
+        font-weight: 600;
+        padding: 0.8rem 2rem;
+        border-radius: 15px;
+        transition: all 0.3s ease;
+        backdrop-filter: blur(10px);
+    }
+    
+    .action-buttons .btn-primary:hover {
+        background: rgba(255, 255, 255, 0.3);
+        border-color: rgba(255, 255, 255, 0.5);
+        transform: translateY(-3px);
+        box-shadow: 0 8px 25px rgba(0, 0, 0, 0.2);
+    }
+    
+    /* Responsive para el header */
+    @media (max-width: 768px) {
+        .welcome-title {
+            font-size: 2rem;
+        }
+        
+        .welcome-subtitle {
+            font-size: 1rem;
+        }
+        
+        .dashboard-header {
+            padding: 2rem 1.5rem;
+        }
+        
+        .quick-stats {
+            margin-top: 1rem;
+        }
+        
+        .stat-badge {
+            font-size: 0.8rem;
+            padding: 0.5rem 1rem;
+        }
+        
+        .action-buttons {
+            margin-top: 1.5rem;
+        }
+        
+        .action-buttons .btn-primary {
+            padding: 0.7rem 1.5rem;
+            font-size: 0.9rem;
+        }
+    }
+    
+    /* Mejorar compatibilidad con el tema global */
+    .dashboard-card .card-body {
+        padding: 0;
+    }
+    
+    .dashboard-card .card {
+        border: none;
+        box-shadow: none;
+        background: transparent;
+    }
+    
+    /* Estilos para cards de negocios individuales */
+    .business-icon {
+        width: 50px;
+        height: 50px;
+        background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+        border-radius: 12px;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        color: white;
+        font-size: 1.5rem;
+        flex-shrink: 0;
+    }
+    
+    .business-name {
+        color: #1e293b;
+        font-weight: 600;
+        font-size: 1.1rem;
+    }
+    
+    .business-type {
+        color: #64748b;
+        font-size: 0.9rem;
+        font-weight: 500;
+    }
+    
+    .business-info .info-row {
+        display: flex;
+        align-items: center;
+        margin-bottom: 0.5rem;
+        font-size: 0.9rem;
+    }
+    
+    .business-info .info-row:last-child {
+        margin-bottom: 0;
+    }
+    
+    .business-stats {
+        background: #f8fafc;
+        border-radius: 10px;
+        padding: 1rem;
+    }
+    
+    .stat-item {
+        padding: 0.5rem;
+    }
+    
+    .stat-number {
+        font-size: 1.25rem;
+        font-weight: 700;
+        color: #1e293b;
+        line-height: 1;
+    }
+    
+    .stat-label {
+        font-size: 0.75rem;
+        color: #64748b;
+        font-weight: 500;
+        text-transform: uppercase;
+        letter-spacing: 0.5px;
+        margin-top: 0.25rem;
+    }
+    
+    /* Dropdown personalizado */
+    .dropdown-toggle::after {
+        display: none;
+    }
+    
+    .dropdown-menu {
+        border: none;
+        box-shadow: 0 10px 40px rgba(0, 0, 0, 0.1);
+        border-radius: 10px;
+        padding: 0.5rem 0;
+    }
+    
+    .dropdown-item {
+        padding: 0.5rem 1rem;
+        font-size: 0.9rem;
+        display: flex;
+        align-items: center;
+    }
+    
+    .dropdown-item:hover {
+        background: #f8fafc;
+    }
+    
+    /* Estado vacío mejorado */
+    .empty-state {
+        padding: 3rem 2rem;
+    }
+    
+    .empty-state i {
+        opacity: 0.5;
+    }
+    
+    /* Cards con altura completa */
+    .dashboard-card.h-100 {
+        display: flex;
+        flex-direction: column;
+    }
+    
+    /* Responsive para negocios */
+    @media (max-width: 768px) {
+        .business-stats {
+            margin-bottom: 1rem;
+        }
+        
+        .stat-number {
+            font-size: 1.1rem;
+        }
+        
+        .stat-label {
+            font-size: 0.7rem;
+        }
+    }
+</style>
+{% endblock %}
+
+{% block content %}
+<!-- Header de bienvenida prominente -->
+<div class="container">
+    <div class="dashboard-header">
+        <div class="row align-items-center">
+            <div class="col-md-8">
+                <div class="welcome-section">
+                    <h1 class="welcome-title mb-2">
+                        ¡Bienvenido de vuelta, {{ user.first_name|default:"Usuario" }}! 👋
+                    </h1>
+                    <p class="welcome-subtitle mb-3">
+                        Gestiona tus negocios y haz crecer tu empresa con nuestro sistema punto de venta
+                    </p>
+                    <div class="quick-stats">
+                        <div class="d-flex gap-4 flex-wrap">
+                            <div class="stat-badge">
+                                <i class="bi bi-shop me-2"></i>
+                                <strong>{{ cliente.negocios.count|default:0 }}</strong>&nbsp;negocio{{ cliente.negocios.count|pluralize:"s" }}
+                            </div>
+                            <div class="stat-badge">
+                                <i class="bi bi-star me-2"></i>
+                                Plan&nbsp;<strong>{{ cliente.get_plan_actual_display|default:"Gratuito" }}</strong>
+                            </div>
+                            <div class="stat-badge">
+                                <i class="bi bi-calendar3 me-2"></i>
+                                Miembro desde&nbsp;<strong>{{ cliente.fecha_registro|date:"M Y"|default:"hoy" }}</strong>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+            <div class="col-md-4 text-md-end">
+                <div class="action-buttons">
+                    <button type="button" class="btn btn-primary btn-lg shadow-sm" data-bs-toggle="modal" data-bs-target="#crearNegocioModal">
+                        <i class="bi bi-plus-circle me-2"></i>
+                        Crear Negocio
+                    </button>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<div class="container mt-4">
+    {% if cliente %}
+        <!-- Encabezado de la sección -->
+        <div class="row mb-4">
+            <div class="col-12">
+                <div class="d-flex justify-content-between align-items-center">
+                    <h4 class="mb-0">
+                        <i class="bi bi-shop me-2"></i>
+                        Mis Negocios
+                    </h4>
+                </div>
+            </div>
+        </div>
+        
+        <!-- Negocios individuales -->
+        {% if negocios_con_stats %}
+            <div class="row">
+                {% for negocio_data in negocios_con_stats %}
+                    <div class="col-lg-4 col-md-6 mb-4">
+                        <div class="dashboard-card h-100">
+                            <div class="d-flex align-items-start mb-3">
+                                <div class="business-icon me-3">
+                                    {% if negocio_data.negocio.tipo_negocio.codigo == 'abarrotes' %}
+                                        <i class="bi bi-basket"></i>
+                                    {% elif negocio_data.negocio.tipo_negocio.codigo == 'ferreteria' %}
+                                        <i class="bi bi-tools"></i>
+                                    {% elif negocio_data.negocio.tipo_negocio.codigo == 'farmacia' %}
+                                        <i class="bi bi-capsule"></i>
+                                    {% elif negocio_data.negocio.tipo_negocio.codigo == 'papeleria' %}
+                                        <i class="bi bi-journal"></i>
+                                    {% elif negocio_data.negocio.tipo_negocio.codigo == 'carniceria' %}
+                                        <i class="bi bi-shop"></i>
+                                    {% elif negocio_data.negocio.tipo_negocio.codigo == 'panaderia' %}
+                                        <i class="bi bi-bread-slice"></i>
+                                    {% else %}
+                                        <i class="bi bi-shop"></i>
+                                    {% endif %}
+                                </div>
+                                <div class="flex-grow-1">
+                                    <h5 class="business-name mb-1">{{ negocio_data.negocio.nombre }}</h5>
+                                    <span class="business-type">{{ negocio_data.negocio.tipo_negocio.nombre }}</span>
+                                </div>
+                                <div class="dropdown">
+                                    <button class="btn btn-outline-secondary btn-sm dropdown-toggle" type="button" data-bs-toggle="dropdown">
+                                        <i class="bi bi-three-dots"></i>
+                                    </button>
+                                    <ul class="dropdown-menu">
+                                        <li><a class="dropdown-item" href="#"><i class="bi bi-pencil me-2"></i>Editar</a></li>
+                                        <li><a class="dropdown-item" href="#"><i class="bi bi-gear me-2"></i>Configurar</a></li>
+                                        <li><hr class="dropdown-divider"></li>
+                                        <li><a class="dropdown-item text-danger" href="#"><i class="bi bi-trash me-2"></i>Eliminar</a></li>
+                                    </ul>
+                                </div>
+                            </div>
+                            
+                            <div class="business-info mb-3">
+                                <div class="info-row">
+                                    <i class="bi bi-geo-alt text-muted me-2"></i>
+                                    <span class="text-muted">{{ negocio_data.negocio.ciudad }}, {{ negocio_data.negocio.estado }}</span>
+                                </div>
+                                <div class="info-row">
+                                    <i class="bi bi-calendar3 text-muted me-2"></i>
+                                    <span class="text-muted">Registrado el {{ negocio_data.negocio.fecha_registro|date:"d/m/Y" }}</span>
+                                </div>
+                            </div>
+                            
+                            <div class="business-stats mb-3">
+                                <div class="row text-center">
+                                    <div class="col-4">
+                                        <div class="stat-item">
+                                            <div class="stat-number">{{ negocio_data.stats.total_productos }}</div>
+                                            <div class="stat-label">Productos</div>
+                                        </div>
+                                    </div>
+                                    <div class="col-4">
+                                        <div class="stat-item" title="Hoy: {{ negocio_data.stats.ventas_hoy }} ventas">
+                                            <div class="stat-number">{{ negocio_data.stats.total_ventas }}</div>
+                                            <div class="stat-label">Ventas (30d)</div>
+                                        </div>
+                                    </div>
+                                    <div class="col-4">
+                                        <div class="stat-item" title="Hoy: ${{ negocio_data.stats.ingresos_hoy|floatformat:0 }}">
+                                            <div class="stat-number">${{ negocio_data.stats.total_ingresos|floatformat:0 }}</div>
+                                            <div class="stat-label">Ingresos (30d)</div>
+                                        </div>
+                                    </div>
+                                </div>
+                            </div>
+                            
+                            <div class="mt-auto">
+                                <div class="d-grid gap-2">
+                                    <a href="{% url 'ventas:pos' negocio_data.negocio.id %}" class="btn btn-success">
+                                        <i class="bi bi-cart3 me-2"></i>
+                                        Abrir Punto de Venta
+                                    </a>
+                                    <a href="{% url 'nucleo:dashboard_negocio' negocio_data.negocio.id %}" class="btn btn-outline-primary">
+                                        <i class="bi bi-gear me-2"></i>
+                                        Configurar
+                                    </a>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                {% endfor %}
+            </div>
+        {% else %}
+            <div class="row">
+                <div class="col-12">
+                    <div class="dashboard-card text-center py-5">
+                        <div class="empty-state">
+                            <i class="bi bi-shop display-1 text-muted mb-4"></i>
+                            <h5 class="mb-3">No tienes negocios registrados</h5>
+                            <p class="text-muted mb-4">Crea tu primer negocio para comenzar a usar el sistema de punto de venta</p>
+                            <button type="button" class="btn btn-primary btn-lg" data-bs-toggle="modal" data-bs-target="#crearNegocioModal">
+                                <i class="bi bi-plus-circle me-2"></i>
+                                Crear Primer Negocio
+                            </button>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        {% endif %}
+    {% else %}
+        <div class="row">
+            <div class="col-md-12">
+                <div class="dashboard-card text-center">
+                    <h4>Error: Cliente no encontrado</h4>
+                    <p>No se pudo encontrar la información del cliente.</p>
+                    <a href="{% url 'nucleo:logout' %}" class="btn btn-danger">Cerrar Sesión</a>
+                </div>
+            </div>
+        </div>
+    {% endif %}
+</div>
+
+<!-- Modal Crear Negocio -->
+<div class="modal fade" id="crearNegocioModal" tabindex="-1" aria-labelledby="crearNegocioModalLabel" aria-hidden="true">
+    <div class="modal-dialog modal-lg">
+        <div class="modal-content">
+            <div class="modal-header bg-primary text-white">
+                <h5 class="modal-title" id="crearNegocioModalLabel">
+                    <i class="bi bi-shop me-2"></i>
+                    Crear Nuevo Negocio
+                </h5>
+                <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal" aria-label="Close"></button>
+            </div>
+            <form id="crearNegocioForm" method="post">
+                {% csrf_token %}
+                <div class="modal-body">
+                    <div id="modalAlerts"></div>
+                    
+                    <!-- Nombre del negocio -->
+                    <div class="mb-3">
+                        <label for="nombre" class="form-label">
+                            <i class="bi bi-shop me-1"></i>
+                            Nombre del Negocio
+                        </label>
+                        <input type="text" class="form-control" id="nombre" name="nombre" 
+                               placeholder="Ej: Abarrotes San José" required>
+                        <small class="text-muted">Nombre que identificará tu negocio</small>
+                    </div>
+                    
+                    <!-- Tipo de negocio -->
+                    <div class="mb-3">
+                        <label for="tipo_negocio" class="form-label">
+                            <i class="bi bi-tag me-1"></i>
+                            Tipo de Negocio
+                        </label>
+                        <select class="form-control" id="tipo_negocio" name="tipo_negocio" required>
+                            <option value="">Selecciona el tipo de negocio</option>
+                            <option value="abarrotes">Abarrotes</option>
+                            <option value="farmacia">Farmacia</option>
+                            <option value="ferreteria">Ferretería</option>
+                            <option value="papeleria">Papelería</option>
+                            <option value="carniceria">Carnicería</option>
+                            <option value="panaderia">Panadería</option>
+                            <option value="general">Tienda General</option>
+                        </select>
+                        <small class="text-muted">Selecciona la categoría que mejor describa tu negocio</small>
+                    </div>
+                    
+                    <!-- Dirección -->
+                    <div class="mb-3">
+                        <label for="direccion" class="form-label">
+                            <i class="bi bi-geo-alt me-1"></i>
+                            Dirección
+                        </label>
+                        <textarea class="form-control" id="direccion" name="direccion" rows="3" 
+                                  placeholder="Calle 123, Colonia Centro" required></textarea>
+                    </div>
+                    
+                    <!-- Ciudad y Estado -->
+                    <div class="row mb-3">
+                        <div class="col-md-8">
+                            <label for="ciudad" class="form-label">
+                                <i class="bi bi-building me-1"></i>
+                                Ciudad
+                            </label>
+                            <input type="text" class="form-control" id="ciudad" name="ciudad" 
+                                   placeholder="Ciudad de México" required>
+                        </div>
+                        <div class="col-md-4">
+                            <label for="estado" class="form-label">Estado</label>
+                            <input type="text" class="form-control" id="estado" name="estado" 
+                                   placeholder="CDMX" required>
+                        </div>
+                    </div>
+                    
+                    <!-- Código Postal -->
+                    <div class="mb-3">
+                        <label for="codigo_postal" class="form-label">
+                            <i class="bi bi-mailbox me-1"></i>
+                            Código Postal
+                        </label>
+                        <input type="text" class="form-control" id="codigo_postal" name="codigo_postal" 
+                               placeholder="12345" maxlength="5" required>
+                    </div>
+                </div>
+                <div class="modal-footer">
+                    <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">
+                        <i class="bi bi-x-circle me-1"></i>
+                        Cancelar
+                    </button>
+                    <button type="submit" class="btn btn-primary" id="btnCrearNegocio">
+                        <i class="bi bi-check-circle me-1"></i>
+                        Crear Negocio
+                    </button>
+                </div>
+            </form>
+        </div>
+    </div>
+</div>
+{% endblock %}
+
+{% block extra_js %}
+<script>
+$(document).ready(function() {
+    // Manejar envío del formulario de crear negocio
+    $('#crearNegocioForm').on('submit', function(e) {
+        e.preventDefault();
+        
+        const form = $(this);
+        const submitBtn = $('#btnCrearNegocio');
+        const originalText = submitBtn.html();
+        
+        // Mostrar estado de carga
+        submitBtn.prop('disabled', true).html('<i class="spinner-border spinner-border-sm me-2"></i>Creando...');
+        
+        // Limpiar alertas anteriores
+        $('#modalAlerts').empty();
+        
+        // Enviar formulario via AJAX
+        $.ajax({
+            url: '{% url "nucleo:crear_negocio_ajax" %}',
+            method: 'POST',
+            data: form.serialize(),
+            success: function(response) {
+                if (response.success) {
+                    // Mostrar mensaje de éxito
+                    $('#modalAlerts').html(`
+                        <div class="alert alert-success alert-dismissible fade show" role="alert">
+                            <i class="bi bi-check-circle me-2"></i>
+                            ${response.message}
+                            <button type="button" class="btn-close" data-bs-dismiss="alert"></button>
+                        </div>
+                    `);
+                    
+                    // Limpiar formulario
+                    form[0].reset();
+                    
+                    // Cerrar modal después de 2 segundos y recargar página
+                    setTimeout(function() {
+                        $('#crearNegocioModal').modal('hide');
+                        location.reload();
+                    }, 2000);
+                    
+                } else {
+                    // Mostrar errores
+                    let errorHtml = '<div class="alert alert-danger alert-dismissible fade show" role="alert">';
+                    errorHtml += '<i class="bi bi-exclamation-triangle me-2"></i>';
+                    errorHtml += '<strong>Error:</strong><ul class="mb-0">';
+                    
+                    if (response.errors) {
+                        for (let field in response.errors) {
+                            for (let error of response.errors[field]) {
+                                errorHtml += `<li>${field}: ${error}</li>`;
+                            }
+                        }
+                    } else {
+                        errorHtml += '<li>Por favor corrige los errores en el formulario.</li>';
+                    }
+                    
+                    errorHtml += '</ul><button type="button" class="btn-close" data-bs-dismiss="alert"></button></div>';
+                    $('#modalAlerts').html(errorHtml);
+                }
+            },
+            error: function(xhr, status, error) {
+                $('#modalAlerts').html(`
+                    <div class="alert alert-danger alert-dismissible fade show" role="alert">
+                        <i class="bi bi-exclamation-triangle me-2"></i>
+                        Error del servidor. Por favor intenta de nuevo.
+                        <button type="button" class="btn-close" data-bs-dismiss="alert"></button>
+                    </div>
+                `);
+            },
+            complete: function() {
+                // Restaurar botón
+                submitBtn.prop('disabled', false).html(originalText);
+            }
+        });
+    });
+    
+    // Limpiar formulario cuando se cierra el modal
+    $('#crearNegocioModal').on('hidden.bs.modal', function() {
+        $('#crearNegocioForm')[0].reset();
+        $('#modalAlerts').empty();
+    });
+    
+    // Validación en tiempo real del código postal
+    $('#codigo_postal').on('input', function() {
+        const value = $(this).val();
+        const regex = /^\d{5}$/;
+        
+        if (value && !regex.test(value)) {
+            $(this).addClass('is-invalid');
+        } else {
+            $(this).removeClass('is-invalid');
+        }
+    });
+});
+</script>
+{% endblock %}

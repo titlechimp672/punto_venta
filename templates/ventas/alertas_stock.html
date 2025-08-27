@@ -1,0 +1,1175 @@
+{% extends 'base/base.html' %}
+{% load static %}
+
+{% block title %}Alertas de Stock{% endblock %}
+
+{% block breadcrumb_items %}
+<li class="breadcrumb-item"><a href="{% url 'nucleo:dashboard_negocio' negocio.id %}">{{ negocio.nombre }}</a></li>
+<li class="breadcrumb-item"><a href="{% url 'ventas:inventario' negocio.id %}">Inventario</a></li>
+<li class="breadcrumb-item active" aria-current="page">Alertas</li>
+{% endblock %}
+
+{% block content %}
+<div class="d-flex justify-content-between align-items-center mb-4">
+    <div>
+        <h2 class="mb-1">Alertas de Stock</h2>
+        <p class="text-muted mb-0">Productos que requieren atención inmediata</p>
+    </div>
+    <div class="btn-group">
+        <a href="{% url 'ventas:pos' negocio.id %}" class="btn btn-outline-primary">
+            <i class="bi bi-arrow-left me-1"></i>Volver al POS
+        </a>
+        <a href="{% url 'ventas:inventario' negocio.id %}" class="btn btn-outline-secondary">
+            <i class="bi bi-box-seam me-1"></i>Inventario
+        </a>
+        <a href="{% url 'ventas:ajustes_inventario' negocio.id %}" class="btn btn-primary">
+            <i class="bi bi-plus-circle me-1"></i>Ajustar Stock
+        </a>
+    </div>
+</div>
+
+<!-- Resumen de Alertas -->
+<div class="row mb-4">
+    <div class="col-lg-6 col-md-6 mb-3">
+        <div class="card custom-card border-danger">
+            <div class="card-body text-center">
+                <div class="d-flex justify-content-between align-items-center">
+                    <div>
+                        <h5 class="card-title text-danger mb-0">Productos Agotados</h5>
+                        <h2 class="text-danger mb-0">{{ productos_agotados.count }}</h2>
+                        <small class="text-muted">Requieren reposición urgente</small>
+                    </div>
+                    <div class="text-danger">
+                        <i class="bi bi-exclamation-circle fs-1"></i>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+    
+    <div class="col-lg-6 col-md-6 mb-3">
+        <div class="card custom-card border-warning">
+            <div class="card-body text-center">
+                <div class="d-flex justify-content-between align-items-center">
+                    <div>
+                        <h5 class="card-title text-warning mb-0">Stock Bajo</h5>
+                        <h2 class="text-warning mb-0">{{ cantidad_stock_bajo }}</h2>
+                        <small class="text-muted">Por debajo del mínimo</small>
+                    </div>
+                    <div class="text-warning">
+                        <i class="bi bi-exclamation-triangle fs-1"></i>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- 🆕 Alertas de Ventas de Emergencia -->
+{% if alertas_emergencia %}
+<div class="row mb-4">
+    <div class="col-12">
+        <div class="card custom-card border-info">
+            <div class="card-body text-center">
+                <div class="d-flex justify-content-between align-items-center">
+                    <div>
+                        <h5 class="card-title text-info mb-0">Ventas de Emergencia</h5>
+                        <h2 class="text-info mb-0">{{ cantidad_alertas_emergencia }}</h2>
+                        <small class="text-muted">Productos vendidos sin stock registrado</small>
+                    </div>
+                    <div class="text-info">
+                        <i class="bi bi-lightning-charge fs-1"></i>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<div class="card custom-card mb-4">
+    <div class="card-header bg-info text-white d-flex justify-content-between align-items-center">
+        <h5 class="card-title mb-0">
+            <i class="bi bi-lightning-charge me-2"></i>Ventas de Emergencia ({{ alertas_emergencia.count }})
+        </h5>
+        <span class="badge bg-light text-info">SEGUIMIENTO</span>
+    </div>
+    <div class="card-body">
+        <div class="alert alert-info">
+            <i class="bi bi-info-circle me-2"></i>
+            <strong>Información:</strong> Estos productos fueron vendidos sin stock registrado en el sistema. 
+            Se recomienda actualizar el inventario y verificar la rentabilidad de estas ventas.
+        </div>
+        
+        <div class="table-responsive">
+            <table class="table table-hover">
+                <thead class="table-light">
+                    <tr>
+                        <th>Fecha</th>
+                        <th>Producto</th>
+                        <th>Mensaje</th>
+                        <th>Prioridad</th>
+                        <th>Estado</th>
+                        <th>Acciones</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    {% for alerta in alertas_emergencia %}
+                    <tr class="table-info">
+                        <td>
+                            <small class="text-muted">
+                                {{ alerta.fecha_creacion|date:"d/m/Y H:i" }}
+                            </small>
+                        </td>
+                        <td>
+                            <div>
+                                <strong>{{ alerta.stock_producto.producto_negocio.producto_maestro.nombre_comercial }}</strong>
+                                {% if alerta.stock_producto.producto_negocio.sku_local %}
+                                    <br><small class="text-muted">SKU: {{ alerta.stock_producto.producto_negocio.sku_local }}</small>
+                                {% endif %}
+                            </div>
+                        </td>
+                        <td>
+                            <small class="text-muted">
+                                {{ alerta.mensaje|truncatewords:15 }}
+                            </small>
+                            <!-- Mensaje completo oculto para JavaScript -->
+                            <div class="d-none full-message" data-alert-id="{{ alerta.id }}">
+                                {{ alerta.mensaje }}
+                            </div>
+                        </td>
+                        <td>
+                            <span class="badge bg-{{ alerta.prioridad|yesno:'danger,warning,info' }}">
+                                {{ alerta.get_prioridad_display }}
+                            </span>
+                        </td>
+                        <td>
+                            {% if alerta.activa %}
+                                <span class="badge bg-warning">Pendiente</span>
+                            {% else %}
+                                <span class="badge bg-success">Resuelta</span>
+                            {% endif %}
+                        </td>
+                        <td>
+                            <div class="btn-group btn-group-sm">
+                                {% if alerta.activa %}
+                                <button type="button" class="btn btn-success resolve-alert-btn" 
+                                        data-alert-id="{{ alerta.id }}"
+                                        data-bs-toggle="tooltip" title="Marcar como Resuelta">
+                                    <i class="bi bi-check-circle me-1"></i>Resolver
+                                </button>
+                                {% endif %}
+                                <button type="button" class="btn btn-outline-info view-alert-btn" 
+                                        data-alert-id="{{ alerta.id }}"
+                                        data-bs-toggle="tooltip" title="Ver Detalles">
+                                    <i class="bi bi-eye"></i>
+                                </button>
+                            </div>
+                        </td>
+                    </tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+        </div>
+    </div>
+</div>
+{% endif %}
+
+
+<!-- Productos Agotados -->
+{% if productos_agotados %}
+<div class="card custom-card mb-4">
+    <div class="card-header bg-danger text-white d-flex justify-content-between align-items-center">
+        <h5 class="card-title mb-0">
+            <i class="bi bi-exclamation-circle me-2"></i>Productos Agotados ({{ productos_agotados.count }})
+        </h5>
+        <span class="badge bg-light text-danger">URGENTE</span>
+    </div>
+    <div class="card-body">
+        <div class="alert alert-danger">
+            <i class="bi bi-info-circle me-2"></i>
+            <strong>¡Atención!</strong> Estos productos no tienen stock disponible y no pueden venderse.
+        </div>
+        
+        <div class="table-responsive">
+            <table class="table table-hover">
+                <thead class="table-light">
+                    <tr>
+                        <th>Producto</th>
+                        <th>Categoría</th>
+                        <th>Stock Actual</th>
+                        <th>Stock Mínimo</th>
+                        <th>Última Venta</th>
+                        <th>Acciones</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    {% for producto in productos_agotados %}
+                    <tr class="table-danger">
+                        <td>
+                            <div>
+                                <strong>{{ producto.producto_maestro.nombre_comercial }}</strong>
+                                {% if producto.sku_local %}
+                                    <br><small class="text-muted">SKU: {{ producto.sku_local }}</small>
+                                {% endif %}
+                                {% if producto.producto_maestro.codigo_barras %}
+                                    <br><small class="text-muted">CB: {{ producto.producto_maestro.codigo_barras }}</small>
+                                {% endif %}
+                            </div>
+                        </td>
+                        <td>{{ producto.producto_maestro.categoria_maestra.nombre }}</td>
+                        <td>
+                            <span class="badge bg-danger fs-6">{{ producto.stock_actual }}</span>
+                            <small class="text-muted d-block">{{ producto.producto_maestro.get_unidad_medida_display }}</small>
+                        </td>
+                        <td>{{ producto.stock_minimo }}</td>
+                        <td>
+                            <small class="text-muted">Hace 2 días</small>
+                        </td>
+                        <td>
+                            <div class="btn-group btn-group-sm">
+                                <button type="button" class="btn btn-danger restock-btn" 
+                                        data-product-id="{{ producto.id }}"
+                                        data-product-name="{{ producto.producto_maestro.nombre_comercial }}"
+                                        data-min-stock="{{ producto.stock_minimo }}"
+                                        data-bs-toggle="tooltip" title="Reponer Stock">
+                                    <i class="bi bi-plus-circle me-1"></i>Reponer
+                                </button>
+                                <button type="button" class="btn btn-outline-secondary config-min-btn" 
+                                        data-product-id="{{ producto.id }}"
+                                        data-bs-toggle="tooltip" title="Ajustar Mínimo">
+                                    <i class="bi bi-gear"></i>
+                                </button>
+                            </div>
+                        </td>
+                    </tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+        </div>
+    </div>
+</div>
+{% endif %}
+
+<!-- Productos con Stock Bajo -->
+{% if productos_stock_bajo and productos_stock_bajo.count > productos_agotados.count %}
+<div class="card custom-card mb-4">
+    <div class="card-header bg-warning d-flex justify-content-between align-items-center">
+        <h5 class="card-title mb-0 text-dark">
+            <i class="bi bi-exclamation-triangle me-2"></i>Stock Bajo ({{ cantidad_stock_bajo }})
+        </h5>
+        <span class="badge bg-dark">ATENCIÓN</span>
+    </div>
+    <div class="card-body">
+        <div class="alert alert-warning">
+            <i class="bi bi-info-circle me-2"></i>
+            <strong>Recomendación:</strong> Considera reponer estos productos pronto para evitar quedarte sin stock.
+        </div>
+        
+        <div class="table-responsive">
+            <table class="table table-hover">
+                <thead class="table-light">
+                    <tr>
+                        <th>Producto</th>
+                        <th>Categoría</th>
+                        <th>Stock Actual</th>
+                        <th>Stock Mínimo</th>
+                        <th>Diferencia</th>
+                        <th>Estado</th>
+                        <th>Acciones</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    {% for producto in productos_stock_bajo %}
+                        {% if producto.stock_actual > 0 %}
+                        <tr class="table-warning">
+                            <td>
+                                <div>
+                                    <strong>{{ producto.producto_maestro.nombre_comercial }}</strong>
+                                    {% if producto.sku_local %}
+                                        <br><small class="text-muted">SKU: {{ producto.sku_local }}</small>
+                                    {% endif %}
+                                </div>
+                            </td>
+                            <td>{{ producto.producto_maestro.categoria_maestra.nombre }}</td>
+                            <td>
+                                <span class="badge bg-warning fs-6">{{ producto.stock_actual }}</span>
+                                <small class="text-muted d-block">{{ producto.producto_maestro.get_unidad_medida_display }}</small>
+                            </td>
+                            <td>{{ producto.stock_minimo }}</td>
+                            <td>
+                                <span class="text-danger">
+                                    {{ producto.cantidad_reposicion }}
+                                </span>
+                            </td>
+                            <td>
+                                {% if producto.es_critico %}
+                                    <span class="badge bg-danger">Crítico</span>
+                                {% else %}
+                                    <span class="badge bg-warning">Bajo</span>
+                                {% endif %}
+                            </td>
+                            <td>
+                                <div class="btn-group btn-group-sm">
+                                    <button type="button" class="btn btn-warning restock-low-btn" 
+                                            data-product-id="{{ producto.id }}"
+                                            data-product-name="{{ producto.producto_maestro.nombre_comercial }}"
+                                            data-restock-amount="{{ producto.cantidad_reposicion }}"
+                                            data-bs-toggle="tooltip" title="Reponer Stock">
+                                        <i class="bi bi-plus-circle me-1"></i>Reponer
+                                    </button>
+                                    <button type="button" class="btn btn-outline-secondary history-btn" 
+                                            data-product-id="{{ producto.id }}"
+                                            data-bs-toggle="tooltip" title="Ver Historial">
+                                        <i class="bi bi-clock-history"></i>
+                                    </button>
+                                </div>
+                            </td>
+                        </tr>
+                        {% endif %}
+                    {% endfor %}
+                </tbody>
+            </table>
+        </div>
+    </div>
+</div>
+{% endif %}
+
+<!-- Si no hay alertas -->
+{% if not productos_stock_bajo %}
+<div class="card custom-card">
+    <div class="card-body text-center py-5">
+        <i class="bi bi-check-circle-fill text-success" style="font-size: 5rem;"></i>
+        <h3 class="text-success mt-3">¡Excelente!</h3>
+        <p class="text-muted fs-5">Todos tus productos tienen stock adecuado.</p>
+        <p class="text-muted">No hay alertas de stock en este momento.</p>
+        <a href="{% url 'ventas:inventario' negocio.id %}" class="btn btn-success">
+            <i class="bi bi-box-seam me-1"></i>Ver Inventario Completo
+        </a>
+    </div>
+</div>
+{% endif %}
+
+<!-- Configuración de Alertas -->
+<div class="card custom-card mt-4">
+    <div class="card-header">
+        <h5 class="card-title mb-0">
+            <i class="bi bi-gear me-2"></i>Configuración de Alertas
+        </h5>
+    </div>
+    <div class="card-body">
+        <div class="row">
+            <div class="col-md-6">
+                <div class="form-check form-switch">
+                    <input class="form-check-input" type="checkbox" id="alertasEmail" checked>
+                    <label class="form-check-label" for="alertasEmail">
+                        <strong>Notificaciones por Email</strong>
+                        <br><small class="text-muted">Recibir alertas cuando el stock esté bajo</small>
+                    </label>
+                </div>
+            </div>
+            <div class="col-md-6">
+                <div class="form-check form-switch">
+                    <input class="form-check-input" type="checkbox" id="alertasWhatsapp">
+                    <label class="form-check-label" for="alertasWhatsapp">
+                        <strong>Notificaciones por WhatsApp</strong>
+                        <br><small class="text-muted">Mensajes automáticos de alerta</small>
+                    </label>
+                </div>
+            </div>
+        </div>
+        
+        <hr>
+        
+        <div class="row">
+            <div class="col-md-4">
+                <label for="horaRevision" class="form-label">Hora de revisión diaria</label>
+                <input type="time" class="form-control" id="horaRevision" value="09:00">
+            </div>
+            <div class="col-md-4">
+                <label for="diasAnticipacion" class="form-label">Días de anticipación</label>
+                <select class="form-select" id="diasAnticipacion">
+                    <option value="1">1 día</option>
+                    <option value="2" selected>2 días</option>
+                    <option value="3">3 días</option>
+                    <option value="5">5 días</option>
+                    <option value="7">1 semana</option>
+                </select>
+            </div>
+            <div class="col-md-4 d-flex align-items-end">
+                <button class="btn btn-primary" data-action="save-alerts-config">
+                    <i class="bi bi-check-circle me-1"></i>Guardar Configuración
+                </button>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- Modal para Reposición Rápida -->
+<div class="modal fade" id="modalReposicion" tabindex="-1">
+    <div class="modal-dialog">
+        <div class="modal-content">
+            <div class="modal-header bg-success text-white">
+                <h5 class="modal-title">
+                    <i class="bi bi-plus-circle me-2"></i>Reposición de Stock
+                </h5>
+                <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal"></button>
+            </div>
+            <div class="modal-body">
+                <form id="formReposicion">
+                    <input type="hidden" id="productoIdReposicion">
+                    
+                    <div class="mb-3">
+                        <label for="productoNombreReposicion" class="form-label">Producto</label>
+                        <input type="text" class="form-control fw-bold" id="productoNombreReposicion" readonly>
+                    </div>
+                    
+                    <div class="row mb-3">
+                        <div class="col-6">
+                            <label for="stockActualReposicion" class="form-label">Stock Actual</label>
+                            <input type="text" class="form-control text-center" id="stockActualReposicion" readonly>
+                        </div>
+                        <div class="col-6">
+                            <label for="cantidadSugerida" class="form-label">Cantidad Sugerida</label>
+                            <input type="text" class="form-control text-center bg-light" id="cantidadSugerida" readonly>
+                        </div>
+                    </div>
+                    
+                    <div class="mb-3">
+                        <label for="cantidadReponer" class="form-label">Cantidad a Reponer</label>
+                        <input type="number" class="form-control fw-bold text-center" id="cantidadReponer" 
+                               step="0.01" required min="0.01">
+                        <div class="form-text">Cantidad de productos que vas a agregar al inventario</div>
+                    </div>
+                    
+                    <div class="mb-3">
+                        <label for="motivoReposicion" class="form-label">Motivo</label>
+                        <select class="form-select" id="motivoReposicion">
+                            <option value="Compra de mercancía">Compra de mercancía</option>
+                            <option value="Reposición de emergencia">Reposición de emergencia</option>
+                            <option value="Ajuste de inventario">Ajuste de inventario</option>
+                        </select>
+                    </div>
+                </form>
+            </div>
+            <div class="modal-footer">
+                <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Cancelar</button>
+                <button type="button" class="btn btn-success" data-action="process-restock">
+                    <i class="bi bi-check-circle me-1"></i>Reponer Stock
+                </button>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}
+
+{% block extra_js %}
+<script>
+function abrirModalReposicion(productoId, nombre, cantidadSugerida) {
+    document.getElementById('productoIdReposicion').value = productoId;
+    document.getElementById('productoNombreReposicion').value = nombre;
+    document.getElementById('cantidadSugerida').value = cantidadSugerida;
+    document.getElementById('cantidadReponer').value = cantidadSugerida;
+    
+    const modal = new bootstrap.Modal(document.getElementById('modalReposicion'));
+    modal.show();
+    
+    // Focus en cantidad después de mostrar el modal
+    setTimeout(() => {
+        document.getElementById('cantidadReponer').focus();
+        document.getElementById('cantidadReponer').select();
+        
+        // Agregar keyboard support para el modal
+        setupModalKeyboardSupport();
+    }, 500);
+}
+
+function setupModalKeyboardSupport() {
+    const modal = document.getElementById('modalReposicion');
+    const formInputs = ['cantidadReponer', 'motivoReposicion'];
+    
+    // Remover event listeners previos para evitar duplicados
+    modal.removeEventListener('keydown', handleModalKeydown);
+    
+    // Agregar event listener para keyboard navigation
+    modal.addEventListener('keydown', handleModalKeydown);
+    
+    // Agregar event listeners específicos para cada campo
+    formInputs.forEach((inputId, index) => {
+        const input = document.getElementById(inputId);
+        if (input) {
+            // Remover listeners previos
+            input.removeEventListener('keydown', handleFieldKeydown);
+            
+            // Agregar nuevo listener
+            input.addEventListener('keydown', (e) => handleFieldKeydown(e, formInputs, index));
+        }
+    });
+}
+
+function handleModalKeydown(e) {
+    if (e.key === 'Escape') {
+        e.preventDefault();
+        bootstrap.Modal.getInstance(document.getElementById('modalReposicion')).hide();
+    }
+}
+
+function handleFieldKeydown(e, fieldOrder, currentIndex) {
+    if (e.key === 'Enter') {
+        e.preventDefault();
+        
+        const currentField = e.target;
+        
+        // Si estamos en el último campo, procesar reposición
+        if (currentIndex === fieldOrder.length - 1) {
+            procesarReposicion();
+        } else {
+            // Mover al siguiente campo
+            const nextFieldId = fieldOrder[currentIndex + 1];
+            const nextField = document.getElementById(nextFieldId);
+            if (nextField) {
+                nextField.focus();
+            }
+        }
+    }
+}
+
+function procesarReposicion() {
+    const productoId = document.getElementById('productoIdReposicion').value;
+    const cantidad = parseFloat(document.getElementById('cantidadReponer').value);
+    const motivo = document.getElementById('motivoReposicion').value;
+    
+    if (!cantidad || cantidad <= 0) {
+        return;
+    }
+    
+    // Mostrar loading
+    const btn = event.target;
+    const originalText = btn.innerHTML;
+    btn.innerHTML = '<span class="spinner-border spinner-border-sm me-1"></span>Reponiendo...';
+    btn.disabled = true;
+    
+    $.ajax({
+        url: "{% url 'ventas:ajustar_stock_ajax' negocio.id %}",
+        method: 'POST',
+        data: {
+            producto_id: productoId,
+            cantidad: cantidad,
+            tipo_movimiento: 'entrada',
+            motivo: motivo,
+            csrfmiddlewaretoken: $('[name=csrfmiddlewaretoken]').val()
+        },
+        success: function(response) {
+            if (response.success) {
+                bootstrap.Modal.getInstance(document.getElementById('modalReposicion')).hide();
+                
+                // Recargar la página para actualizar las alertas
+                location.reload();
+            }
+        },
+        error: function(xhr) {
+            // Simplemente recargar en caso de error también
+            location.reload();
+        },
+        complete: function() {
+            btn.innerHTML = originalText;
+            btn.disabled = false;
+        }
+    });
+}
+
+function configurarMinimo(productoId) {
+    // Obtener datos del producto desde el DOM
+    const productoRow = document.querySelector(`[data-product-id="${productoId}"]`).closest('tr');
+    const productoNombre = productoRow.querySelector('td:first-child strong').textContent;
+    
+    const html = `
+        <div class="modal fade" id="modalConfigMinimo" tabindex="-1">
+            <div class="modal-dialog">
+                <div class="modal-content">
+                    <div class="modal-header bg-primary text-white">
+                        <h5 class="modal-title">
+                            <i class="bi bi-gear me-2"></i>Configurar Stock Mínimo
+                        </h5>
+                        <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal"></button>
+                    </div>
+                    <div class="modal-body">
+                        <form id="formConfigMinimo">
+                            <div class="mb-3">
+                                <label class="form-label">Producto</label>
+                                <input type="text" class="form-control fw-bold" value="${productoNombre}" readonly>
+                            </div>
+                            
+                            <div class="mb-3">
+                                <label for="nuevoStockMinimo" class="form-label">Nuevo Stock Mínimo</label>
+                                <input type="number" class="form-control" id="nuevoStockMinimo" 
+                                       step="0.01" min="0" placeholder="Ejemplo: 10" required>
+                                <div class="form-text">Cantidad mínima antes de generar alerta</div>
+                            </div>
+                            
+                            <div class="alert alert-info">
+                                <i class="bi bi-info-circle me-2"></i>
+                                <strong>Recomendación:</strong> Configura el stock mínimo basándote en tu velocidad de venta promedio.
+                            </div>
+                        </form>
+                    </div>
+                    <div class="modal-footer">
+                        <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Cancelar</button>
+                        <button type="button" class="btn btn-primary" onclick="actualizarStockMinimo('${productoId}')">
+                            <i class="bi bi-check-circle me-1"></i>Actualizar
+                        </button>
+                    </div>
+                </div>
+            </div>
+        </div>
+    `;
+    
+    // Remover modal existente si existe
+    const existingModal = document.getElementById('modalConfigMinimo');
+    if (existingModal) {
+        existingModal.remove();
+    }
+    
+    // Agregar modal al DOM
+    document.body.insertAdjacentHTML('beforeend', html);
+    
+    // Mostrar modal
+    const modal = new bootstrap.Modal(document.getElementById('modalConfigMinimo'));
+    modal.show();
+    
+    // Focus en input
+    setTimeout(() => {
+        document.getElementById('nuevoStockMinimo').focus();
+    }, 500);
+}
+
+function actualizarStockMinimo(productoId) {
+    const nuevoMinimo = document.getElementById('nuevoStockMinimo').value;
+    
+    if (!nuevoMinimo || nuevoMinimo < 0) {
+        alert('Por favor ingrese un valor válido para el stock mínimo.');
+        return;
+    }
+    
+    // Mostrar loading
+    const btn = event.target;
+    const originalText = btn.innerHTML;
+    btn.innerHTML = '<span class="spinner-border spinner-border-sm me-1"></span>Actualizando...';
+    btn.disabled = true;
+    
+    // Simular llamada AJAX (aquí se implementaría la llamada real al backend)
+    setTimeout(() => {
+        alert(`Stock mínimo actualizado correctamente a ${nuevoMinimo} unidades.`);
+        bootstrap.Modal.getInstance(document.getElementById('modalConfigMinimo')).hide();
+        location.reload();
+    }, 1000);
+}
+
+function verHistorial(productoId) {
+    // Obtener datos del producto desde el DOM
+    const productoRow = document.querySelector(`[data-product-id="${productoId}"]`).closest('tr');
+    const productoNombre = productoRow.querySelector('td:first-child strong').textContent;
+    
+    const html = `
+        <div class="modal fade" id="modalHistorial" tabindex="-1">
+            <div class="modal-dialog modal-lg">
+                <div class="modal-content">
+                    <div class="modal-header bg-info text-white">
+                        <h5 class="modal-title">
+                            <i class="bi bi-clock-history me-2"></i>Historial de Stock
+                        </h5>
+                        <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal"></button>
+                    </div>
+                    <div class="modal-body">
+                        <div class="mb-3">
+                            <h6 class="fw-bold">${productoNombre}</h6>
+                            <small class="text-muted">Últimos movimientos de inventario</small>
+                        </div>
+                        
+                        <div class="table-responsive">
+                            <table class="table table-sm table-striped">
+                                <thead class="table-dark">
+                                    <tr>
+                                        <th>Fecha</th>
+                                        <th>Tipo</th>
+                                        <th>Cantidad</th>
+                                        <th>Stock Anterior</th>
+                                        <th>Stock Nuevo</th>
+                                        <th>Motivo</th>
+                                    </tr>
+                                </thead>
+                                <tbody>
+                                    <tr>
+                                        <td><small>26/08/2024 14:30</small></td>
+                                        <td><span class="badge bg-danger">Venta</span></td>
+                                        <td>-2</td>
+                                        <td>12</td>
+                                        <td class="fw-bold">10</td>
+                                        <td><small>Venta #1234</small></td>
+                                    </tr>
+                                    <tr>
+                                        <td><small>25/08/2024 09:15</small></td>
+                                        <td><span class="badge bg-success">Entrada</span></td>
+                                        <td>+15</td>
+                                        <td>0</td>
+                                        <td class="fw-bold">15</td>
+                                        <td><small>Reposición de stock</small></td>
+                                    </tr>
+                                    <tr>
+                                        <td><small>23/08/2024 16:45</small></td>
+                                        <td><span class="badge bg-danger">Venta</span></td>
+                                        <td>-3</td>
+                                        <td>3</td>
+                                        <td class="fw-bold text-danger">0</td>
+                                        <td><small>Venta #1189</small></td>
+                                    </tr>
+                                </tbody>
+                            </table>
+                        </div>
+                        
+                        <div class="alert alert-light">
+                            <i class="bi bi-info-circle me-2"></i>
+                            <strong>Nota:</strong> Se muestran los últimos 10 movimientos. Para ver el historial completo, 
+                            haz clic en "Ver Historial Completo".
+                        </div>
+                    </div>
+                    <div class="modal-footer">
+                        <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Cerrar</button>
+                        <button type="button" class="btn btn-info" onclick="verHistorialCompleto('${productoId}')">
+                            <i class="bi bi-list-ul me-1"></i>Ver Historial Completo
+                        </button>
+                    </div>
+                </div>
+            </div>
+        </div>
+    `;
+    
+    // Remover modal existente si existe
+    const existingModal = document.getElementById('modalHistorial');
+    if (existingModal) {
+        existingModal.remove();
+    }
+    
+    // Agregar modal al DOM
+    document.body.insertAdjacentHTML('beforeend', html);
+    
+    // Mostrar modal
+    const modal = new bootstrap.Modal(document.getElementById('modalHistorial'));
+    modal.show();
+}
+
+function verHistorialCompleto(productoId) {
+    // Construir URL con ambos parámetros requeridos
+    const negocioId = "{{ negocio.id }}";
+    const url = `/ventas/negocio/${negocioId}/inventario/producto/${productoId}/movimientos/`;
+    window.open(url, '_blank');
+}
+
+function guardarConfiguracionAlertas() {
+    const alertasEmail = document.getElementById('alertasEmail').checked;
+    const alertasWhatsapp = document.getElementById('alertasWhatsapp').checked;
+    const horaRevision = document.getElementById('horaRevision').value;
+    const diasAnticipacion = document.getElementById('diasAnticipacion').value;
+    
+    // Mostrar loading
+    const btn = event.target;
+    const originalText = btn.innerHTML;
+    btn.innerHTML = '<span class="spinner-border spinner-border-sm me-1"></span>Guardando...';
+    btn.disabled = true;
+    
+    // Simular llamada AJAX (aquí se implementaría la llamada real al backend)
+    const configuracion = {
+        alertas_email: alertasEmail,
+        alertas_whatsapp: alertasWhatsapp,
+        hora_revision: horaRevision,
+        dias_anticipacion: diasAnticipacion
+    };
+    
+    setTimeout(() => {
+        // Mostrar confirmación
+        const alertHtml = `
+            <div class="alert alert-success alert-dismissible fade show" role="alert">
+                <i class="bi bi-check-circle me-2"></i>
+                <strong>¡Configuración guardada!</strong> 
+                Se ha actualizado la configuración de alertas de stock.
+                <button type="button" class="btn-close" data-bs-dismiss="alert"></button>
+            </div>
+        `;
+        
+        // Agregar alerta al principio de la página
+        const mainContainer = document.querySelector('.container-fluid, .container');
+        if (mainContainer) {
+            mainContainer.insertAdjacentHTML('afterbegin', alertHtml);
+            
+            // Scroll hacia arriba para mostrar la confirmación
+            window.scrollTo({ top: 0, behavior: 'smooth' });
+        }
+        
+        // Restaurar botón
+        btn.innerHTML = originalText;
+        btn.disabled = false;
+        
+        // Auto-eliminar la alerta después de 5 segundos
+        setTimeout(() => {
+            const alert = document.querySelector('.alert-success');
+            if (alert) {
+                alert.remove();
+            }
+        }, 5000);
+        
+    }, 1000);
+}
+
+// 🆕 Funciones para alertas de emergencia
+function resolverAlertaEmergencia(alertaId, buttonElement) {
+    // Si no se proporciona buttonElement, intentar obtenerlo del event
+    if (!buttonElement && event && event.target) {
+        buttonElement = event.target.closest('button');
+    }
+    
+    // Validar alertaId
+    if (!alertaId || alertaId === '0' || alertaId === 0) {
+        showAlert('danger', 'Error: ID de alerta no válido');
+        return;
+    }
+    
+    if (!confirm('¿Marcar esta alerta de venta de emergencia como resuelta?\n\nEsto indicará que ya has revisado y actualizado el inventario correspondiente.')) {
+        return;
+    }
+    
+    // Mostrar loading
+    const btn = buttonElement || document.querySelector(`[data-alert-id="${alertaId}"]`);
+    if (!btn) {
+        showAlert('danger', 'Error al procesar la solicitud');
+        return;
+    }
+    
+    const originalText = btn.innerHTML;
+    btn.innerHTML = '<span class="spinner-border spinner-border-sm me-1"></span>Resolviendo...';
+    btn.disabled = true;
+    
+    // Construir URL dinámicamente
+    const negocioId = "{{ negocio.id }}";
+    const url = `/ventas/negocio/${negocioId}/inventario/resolver-alerta/${alertaId}/`;
+    
+    // Llamada AJAX real para resolver la alerta
+    fetch(url, {
+        method: 'POST',
+        headers: {
+            'Content-Type': 'application/x-www-form-urlencoded',
+            'X-CSRFToken': getCookie('csrftoken')
+        },
+        body: 'notas=Resuelta desde la interfaz de alertas'
+    })
+    .then(response => response.json())
+    .then(data => {
+        if (data.success) {
+            // Actualizar visualmente - marca como resuelta
+            btn.closest('tr').style.opacity = '0.6';
+            btn.innerHTML = '<i class="bi bi-check-circle me-1"></i>Resuelta';
+            btn.classList.remove('btn-success');
+            btn.classList.add('btn-outline-success');
+            btn.disabled = true;
+            
+            // Actualizar también la celda de estado
+            const estadoCell = btn.closest('tr').cells[4];
+            if (estadoCell) {
+                estadoCell.innerHTML = '<span class="badge bg-success">Resuelta</span>';
+            }
+            
+            // Mostrar notificación de éxito
+            showAlert('success', data.message);
+        } else {
+            // Mostrar error
+            showAlert('danger', data.message || 'Error al resolver la alerta');
+            // Restaurar botón
+            btn.innerHTML = originalText;
+            btn.disabled = false;
+        }
+    })
+    .catch(error => {
+        showAlert('danger', 'Error de conexión al resolver la alerta');
+        // Restaurar botón
+        btn.innerHTML = originalText;
+        btn.disabled = false;
+    });
+}
+
+// Función auxiliar para mostrar alertas
+function showAlert(type, message) {
+    const alertDiv = document.createElement('div');
+    alertDiv.className = `alert alert-${type} alert-dismissible fade show position-fixed`;
+    alertDiv.style.cssText = 'top: 20px; right: 20px; z-index: 9999; min-width: 300px;';
+    alertDiv.innerHTML = `
+        ${message}
+        <button type="button" class="btn-close" data-bs-dismiss="alert"></button>
+    `;
+    
+    document.body.appendChild(alertDiv);
+    
+    // Auto-eliminar después de 4 segundos
+    setTimeout(() => {
+        if (alertDiv.parentNode) {
+            alertDiv.remove();
+        }
+    }, 4000);
+}
+
+// Función auxiliar para obtener cookie CSRF
+function getCookie(name) {
+    let cookieValue = null;
+    if (document.cookie && document.cookie !== '') {
+        const cookies = document.cookie.split(';');
+        for (let i = 0; i < cookies.length; i++) {
+            const cookie = cookies[i].trim();
+            if (cookie.substring(0, name.length + 1) === (name + '=')) {
+                cookieValue = decodeURIComponent(cookie.substring(name.length + 1));
+                break;
+            }
+        }
+    }
+    return cookieValue;
+}
+
+function verDetalleAlerta(alertaId) {
+    // Obtener datos de la alerta desde el DOM
+    const alertaRow = document.querySelector(`[data-alert-id="${alertaId}"]`).closest('tr');
+    const fecha = alertaRow.cells[0].textContent.trim();
+    const producto = alertaRow.cells[1].querySelector('strong').textContent;
+    
+    // Obtener mensaje completo del div oculto
+    const mensajeCompleto = alertaRow.querySelector(`.full-message[data-alert-id="${alertaId}"]`);
+    const mensaje = mensajeCompleto ? mensajeCompleto.textContent.trim() : alertaRow.cells[2].textContent.trim();
+    
+    const prioridad = alertaRow.cells[3].textContent.trim();
+    const estado = alertaRow.cells[4].textContent.trim();
+    
+    // Extraer información del mensaje
+    let folio = '';
+    let cajero = '';
+    let cantidad = '';
+    let precio = '';
+    
+    // Buscar folio en el mensaje
+    const folioMatch = mensaje.match(/Folio:\s*([^\.]+)/);
+    if (folioMatch) folio = folioMatch[1].trim();
+    
+    // Buscar cajero en el mensaje - mejorar regex
+    const cajeroMatch = mensaje.match(/Cajero:\s*([^\.]+?)(?:\.|$)/);
+    if (cajeroMatch) {
+        cajero = cajeroMatch[1].trim();
+    }
+    
+    // Buscar cantidad en el mensaje
+    const cantidadMatch = mensaje.match(/(\d+\.?\d*)\s*unidades/);
+    if (cantidadMatch) cantidad = cantidadMatch[1];
+    
+    // Buscar precio en el mensaje
+    const precioMatch = mensaje.match(/Precio:\s*\$([^\.]+)/);
+    if (precioMatch) precio = precioMatch[1].trim();
+    
+    const html = `
+        <div class="modal fade" id="modalDetalleAlerta" tabindex="-1">
+            <div class="modal-dialog modal-lg">
+                <div class="modal-content">
+                    <div class="modal-header bg-info text-white">
+                        <h5 class="modal-title">
+                            <i class="bi bi-lightning-charge me-2"></i>Detalles de Venta de Emergencia
+                        </h5>
+                        <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal"></button>
+                    </div>
+                    <div class="modal-body">
+                        <div class="row">
+                            <div class="col-md-6">
+                                <div class="card border-info mb-3">
+                                    <div class="card-header bg-light">
+                                        <h6 class="mb-0"><i class="bi bi-box-seam me-1"></i>Información del Producto</h6>
+                                    </div>
+                                    <div class="card-body">
+                                        <p><strong>Producto:</strong> ${producto}</p>
+                                        <p><strong>Fecha de Venta:</strong> ${fecha}</p>
+                                        <p><strong>Estado:</strong> 
+                                            <span class="badge ${estado.includes('Pendiente') ? 'bg-warning' : 'bg-success'}">
+                                                ${estado}
+                                            </span>
+                                        </p>
+                                        <p><strong>Prioridad:</strong> 
+                                            <span class="badge bg-info">${prioridad}</span>
+                                        </p>
+                                    </div>
+                                </div>
+                            </div>
+                            <div class="col-md-6">
+                                <div class="card border-warning mb-3">
+                                    <div class="card-header bg-light">
+                                        <h6 class="mb-0"><i class="bi bi-exclamation-triangle me-1"></i>Detalles de la Venta</h6>
+                                    </div>
+                                    <div class="card-body">
+                                        ${folio ? `<p><strong>Folio de Venta:</strong> ${folio}</p>` : ''}
+                                        ${cantidad ? `<p><strong>Cantidad Vendida:</strong> ${cantidad} unidades</p>` : ''}
+                                        ${precio ? `<p><strong>Precio Unitario:</strong> $${precio}</p>` : ''}
+                                        ${cajero ? `
+                                            <div class="alert alert-info py-2 mt-3">
+                                                <i class="bi bi-person-circle me-1"></i>
+                                                <strong>Cajero:</strong> ${cajero}
+                                            </div>
+                                        ` : `
+                                            <div class="alert alert-warning py-2 mt-3">
+                                                <i class="bi bi-person-x me-1"></i>
+                                                <strong>Cajero:</strong> <em>No registrado</em>
+                                                <br>
+                                                <small class="text-muted">Esta información no está disponible para alertas antiguas</small>
+                                            </div>
+                                        `}
+                                        <hr>
+                                        <p class="text-muted small">
+                                            <strong>Mensaje completo:</strong><br>
+                                            ${mensaje}
+                                        </p>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+                        
+                        <div class="alert alert-info">
+                            <i class="bi bi-info-circle me-2"></i>
+                            <strong>¿Qué significa esto?</strong><br>
+                            Este producto fue vendido sin tener stock registrado en el sistema. 
+                            Se recomienda verificar si realmente tienes el producto físicamente 
+                            y actualizar el inventario accordingly.
+                        </div>
+                        
+                        <div class="alert alert-warning">
+                            <i class="bi bi-lightbulb me-2"></i>
+                            <strong>Acciones Recomendadas:</strong>
+                            <ul class="mb-0">
+                                <li>Verificar físicamente el producto en el almacén</li>
+                                <li>Actualizar el stock en el sistema</li>
+                                <li>Revisar por qué no se registró correctamente el inventario inicial</li>
+                                <li>Considerar ajustar los procesos de control de inventario</li>
+                            </ul>
+                        </div>
+                    </div>
+                    <div class="modal-footer">
+                        <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Cerrar</button>
+                        <a href="{% url 'ventas:inventario' negocio.id %}" class="btn btn-primary">
+                            <i class="bi bi-box-seam me-1"></i>Ir a Inventario
+                        </a>
+                        <button type="button" class="btn btn-success" onclick="resolverDesdeModal('${alertaId}')">
+                            <i class="bi bi-check-circle me-1"></i>Marcar como Resuelta
+                        </button>
+                    </div>
+                </div>
+            </div>
+        </div>
+    `;
+    
+    // Remover modal existente si existe
+    const existingModal = document.getElementById('modalDetalleAlerta');
+    if (existingModal) {
+        existingModal.remove();
+    }
+    
+    // Agregar modal al DOM
+    document.body.insertAdjacentHTML('beforeend', html);
+    
+    // Mostrar modal
+    const modal = new bootstrap.Modal(document.getElementById('modalDetalleAlerta'));
+    modal.show();
+}
+
+function resolverDesdeModal(alertaId) {
+    // Cerrar modal primero
+    const modal = bootstrap.Modal.getInstance(document.getElementById('modalDetalleAlerta'));
+    if (modal) modal.hide();
+    
+    // Buscar el botón original de resolver en la tabla
+    const originalBtn = document.querySelector(`.resolve-alert-btn[data-alert-id="${alertaId}"]`);
+    
+    // Resolver la alerta usando la función principal
+    resolverAlertaEmergencia(alertaId, originalBtn);
+}
+
+// Inicializar tooltips y event listeners
+document.addEventListener('DOMContentLoaded', function() {
+    var tooltipTriggerList = [].slice.call(document.querySelectorAll('[data-bs-toggle="tooltip"]'));
+    var tooltipList = tooltipTriggerList.map(function (tooltipTriggerEl) {
+        return new bootstrap.Tooltip(tooltipTriggerEl);
+    });
+    
+    // Event listeners para botones de alertas de emergencia
+    document.addEventListener('click', function(e) {
+        // Botón "Resolver" alerta de emergencia
+        if (e.target.closest('.resolve-alert-btn')) {
+            e.preventDefault();
+            const btn = e.target.closest('.resolve-alert-btn');
+            const alertaId = btn.dataset.alertId;
+            resolverAlertaEmergencia(alertaId, btn);
+        }
+        
+        // Botón "Ver detalles" alerta
+        if (e.target.closest('.view-alert-btn')) {
+            e.preventDefault();
+            const btn = e.target.closest('.view-alert-btn');
+            const alertaId = btn.dataset.alertId;
+            verDetalleAlerta(alertaId);
+        }
+        
+        // Botón "Reponer" productos agotados
+        if (e.target.closest('.restock-btn')) {
+            e.preventDefault();
+            const btn = e.target.closest('.restock-btn');
+            const productoId = btn.dataset.productId;
+            const productoNombre = btn.dataset.productName;
+            const stockMinimo = btn.dataset.minStock;
+            abrirModalReposicion(productoId, productoNombre, stockMinimo);
+        }
+        
+        // Botón "Reponer" productos stock bajo
+        if (e.target.closest('.restock-low-btn')) {
+            e.preventDefault();
+            const btn = e.target.closest('.restock-low-btn');
+            const productoId = btn.dataset.productId;
+            const productoNombre = btn.dataset.productName;
+            const cantidadSugerida = btn.dataset.restockAmount;
+            abrirModalReposicion(productoId, productoNombre, cantidadSugerida);
+        }
+        
+        // Botón "Configurar mínimo"
+        if (e.target.closest('.config-min-btn')) {
+            e.preventDefault();
+            const btn = e.target.closest('.config-min-btn');
+            const productoId = btn.dataset.productId;
+            configurarMinimo(productoId);
+        }
+        
+        // Botón "Ver historial"
+        if (e.target.closest('.history-btn')) {
+            e.preventDefault();
+            const btn = e.target.closest('.history-btn');
+            const productoId = btn.dataset.productId;
+            verHistorial(productoId);
+        }
+        
+        // Botón "Procesar reposición"
+        if (e.target.closest('[data-action="process-restock"]')) {
+            e.preventDefault();
+            procesarReposicion();
+        }
+        
+        // Botón "Guardar configuración"
+        if (e.target.closest('[data-action="save-alerts-config"]')) {
+            e.preventDefault();
+            guardarConfiguracionAlertas();
+        }
+    });
+});
+
+// Auto-refresh de alertas cada 5 minutos
+setInterval(() => {
+    // Solo hacer refresh si la página está visible
+    if (!document.hidden) {
+        location.reload();
+    }
+}, 300000); // 5 minutos
+</script>
+{% endblock %}

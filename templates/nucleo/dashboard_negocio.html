@@ -1,0 +1,325 @@
+{% extends 'base/base.html' %}
+{% load static %}
+
+{% block title %}{{ negocio.nombre }} - Dashboard{% endblock %}
+
+{% block breadcrumb_items %}
+<li class="breadcrumb-item">
+    <a href="{% url 'nucleo:dashboard_negocio' negocio.id %}" class="text-decoration-none">
+        {% if negocio.tipo_negocio.codigo == 'abarrotes' %}
+            <i class="bi bi-basket me-1"></i>
+        {% elif negocio.tipo_negocio.codigo == 'ferreteria' %}
+            <i class="bi bi-tools me-1"></i>
+        {% elif negocio.tipo_negocio.codigo == 'farmacia' %}
+            <i class="bi bi-capsule me-1"></i>
+        {% else %}
+            <i class="bi bi-shop me-1"></i>
+        {% endif %}
+        {{ negocio.nombre }}
+    </a>
+</li>
+{% endblock %}
+
+{% block sidebar %}
+    {% include 'components/sidebar_cliente.html' %}
+{% endblock %}
+
+{% block extra_css %}
+<link rel="stylesheet" href="{% static 'css/dashboard_negocio.css' %}">
+{% endblock %}
+
+{% block content %}
+<!-- Header del Negocio -->
+<div class="negocio-header p-4 mb-4">
+    <div class="row align-items-center">
+        <div class="col-md-8">
+            <div class="d-flex align-items-center mb-2">
+                <h1 class="h2 mb-0 me-3">{{ negocio.nombre }}</h1>
+                {% if negocio.tipo_negocio.codigo == 'abarrotes' %}
+                    <span class="badge badge-tipo bg-success">
+                        <i class="bi bi-basket me-1"></i> Abarrotes
+                    </span>
+                {% elif negocio.tipo_negocio.codigo == 'ferreteria' %}
+                    <span class="badge badge-tipo bg-warning text-dark">
+                        <i class="bi bi-tools me-1"></i> Ferretería
+                    </span>
+                {% elif negocio.tipo_negocio.codigo == 'farmacia' %}
+                    <span class="badge badge-tipo bg-info">
+                        <i class="bi bi-capsule me-1"></i> Farmacia
+                    </span>
+                {% else %}
+                    <span class="badge badge-tipo bg-secondary">
+                        <i class="bi bi-shop me-1"></i> {{ negocio.tipo_negocio.nombre }}
+                    </span>
+                {% endif %}
+            </div>
+            <p class="mb-2">
+                <i class="bi bi-geo-alt me-2"></i>{{ negocio.direccion|default:"Sin dirección configurada" }}
+            </p>
+            <p class="mb-0">
+                <i class="bi bi-clock me-2"></i>
+                {% if negocio.horario_apertura and negocio.horario_cierre %}
+                    {{ negocio.horario_apertura|time:"H:i" }} - {{ negocio.horario_cierre|time:"H:i" }}
+                {% else %}
+                    Horarios no configurados
+                {% endif %}
+            </p>
+        </div>
+        <div class="col-md-4 text-md-end">
+            <a href="{% url 'ventas:pos' negocio.id %}" class="btn btn-light btn-lg mb-2">
+                <i class="bi bi-cash-coin me-2"></i>Abrir POS
+            </a>
+            <br>
+            <button type="button" class="btn btn-outline-light" data-action="configure" aria-label="Configurar negocio">
+                <i class="bi bi-gear me-2" aria-hidden="true"></i>Configurar Negocio
+            </button>
+        </div>
+    </div>
+</div>
+
+<!-- Métricas del Negocio -->
+<section aria-labelledby="metrics-title">
+    <div class="row mb-4">
+        <div class="col-12">
+            <h2 id="metrics-title" class="h4 mb-3">
+                <i class="bi bi-graph-up me-2" aria-hidden="true"></i>Métricas del Negocio
+            </h2>
+        </div>
+    </div>
+</section>
+
+<div class="row g-4 mb-5">
+    <!-- Ventas de Hoy -->
+    <div class="col-md-6 col-xl-3">
+        <div class="card metric-card h-100">
+            <div class="card-body d-flex align-items-center">
+                <div class="metric-icon ventas me-3">
+                    <i class="bi bi-cash-coin"></i>
+                </div>
+                <div>
+                    <h6 class="card-subtitle mb-1 text-muted">Ventas Hoy</h6>
+                    <h3 class="card-title mb-0">${{ estadisticas.ingresos_hoy|floatformat:0|default:"0" }}</h3>
+                    <small class="text-success">
+                        <i class="bi bi-arrow-up"></i> {{ estadisticas.ventas_hoy|default:"0" }} transacciones
+                    </small>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Total Productos -->
+    <div class="col-md-6 col-xl-3">
+        <div class="card metric-card h-100">
+            <div class="card-body d-flex align-items-center">
+                <div class="metric-icon productos me-3">
+                    <i class="bi bi-box-seam"></i>
+                </div>
+                <div>
+                    <h6 class="card-subtitle mb-1 text-muted">Productos</h6>
+                    <h3 class="card-title mb-0">{{ estadisticas.productos_total|default:"0" }}</h3>
+                    <small class="text-info">
+                        <i class="bi bi-info-circle"></i> {{ estadisticas.productos_activos|default:"0" }} activos
+                    </small>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Stock Bajo -->
+    <div class="col-md-6 col-xl-3">
+        <div class="card metric-card h-100">
+            <div class="card-body d-flex align-items-center">
+                <div class="metric-icon inventario me-3">
+                    <i class="bi bi-exclamation-triangle"></i>
+                </div>
+                <div>
+                    <h6 class="card-subtitle mb-1 text-muted">Stock Bajo</h6>
+                    <h3 class="card-title mb-0">{{ estadisticas.alertas_inventario|default:"0" }}</h3>
+                    <small class="text-warning">
+                        <i class="bi bi-clock"></i> Requiere atención
+                    </small>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Usuarios -->
+    <div class="col-md-6 col-xl-3">
+        <div class="card metric-card h-100">
+            <div class="card-body d-flex align-items-center">
+                <div class="metric-icon usuarios me-3">
+                    <i class="bi bi-people"></i>
+                </div>
+                <div>
+                    <h6 class="card-subtitle mb-1 text-muted">Usuarios</h6>
+                    <h3 class="card-title mb-0">{{ usuarios_negocio|default:"1" }}</h3>
+                    <small class="text-purple">
+                        <i class="bi bi-person-check"></i> Personal activo
+                    </small>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- Acciones Rápidas -->
+<section aria-labelledby="actions-title">
+    <div class="row mb-4">
+        <div class="col-12">
+            <h2 id="actions-title" class="h4 mb-3">
+                <i class="bi bi-lightning me-2" aria-hidden="true"></i>Acciones Rápidas
+            </h2>
+        </div>
+    </div>
+</section>
+
+<div class="row g-4 mb-5">
+    <!-- POS -->
+    <div class="col-md-6 col-xl-4">
+        <a href="{% url 'ventas:pos' negocio.id %}" class="action-card h-100 text-decoration-none" 
+           role="button" aria-label="Abrir punto de venta" tabindex="0">
+            <div class="card-body text-center p-4">
+                <div class="metric-icon ventas mx-auto mb-3" aria-hidden="true">
+                    <i class="bi bi-cart-plus"></i>
+                </div>
+                <h5 class="card-title">Punto de Venta</h5>
+                <p class="text-muted">Realizar nueva venta (POS)</p>
+                <span class="badge bg-success">Abrir</span>
+            </div>
+        </a>
+    </div>
+
+    <!-- Inventario -->
+    <div class="col-md-6 col-xl-4">
+        <a href="{% url 'ventas:inventario' negocio.id %}" class="action-card h-100 text-decoration-none" 
+           role="button" aria-label="Gestionar inventario" tabindex="0">
+            <div class="card-body text-center p-4">
+                <div class="metric-icon inventario mx-auto mb-3" aria-hidden="true">
+                    <i class="bi bi-boxes"></i>
+                </div>
+                <h5 class="card-title">Inventario</h5>
+                <p class="text-muted">Gestionar stock y productos</p>
+                <span class="badge bg-warning">{{ estadisticas.productos_total }} productos</span>
+            </div>
+        </a>
+    </div>
+
+    <!-- Productos -->
+    <div class="col-md-6 col-xl-4">
+        <a href="{% url 'ventas:productos_negocio_list' negocio.id %}" class="action-card h-100 text-decoration-none" 
+           role="button" aria-label="Configurar productos" tabindex="0">
+            <div class="card-body text-center p-4">
+                <div class="metric-icon productos mx-auto mb-3" aria-hidden="true">
+                    <i class="bi bi-box-seam"></i>
+                </div>
+                <h5 class="card-title">Configurar Productos</h5>
+                <p class="text-muted">Del catálogo maestro</p>
+                <span class="badge bg-info">Gestionar</span>
+            </div>
+        </a>
+    </div>
+
+    <!-- Reportes -->
+    <div class="col-md-6 col-xl-4">
+        <a href="{% url 'ventas:reportes_inventario' negocio.id %}" class="action-card h-100 text-decoration-none" 
+           role="button" aria-label="Ver reportes" tabindex="0">
+            <div class="card-body text-center p-4">
+                <div class="metric-icon clientes mx-auto mb-3" aria-hidden="true">
+                    <i class="bi bi-graph-up"></i>
+                </div>
+                <h5 class="card-title">Reportes</h5>
+                <p class="text-muted">Análisis y estadísticas</p>
+                <span class="badge bg-purple">Ver</span>
+            </div>
+        </a>
+    </div>
+
+    <!-- Alertas -->
+    <div class="col-md-6 col-xl-4">
+        <a href="{% url 'ventas:alertas_stock' negocio.id %}" class="action-card h-100 text-decoration-none" 
+           role="button" aria-label="Ver alertas de stock" tabindex="0">
+            <div class="card-body text-center p-4">
+                <div class="metric-icon inventario mx-auto mb-3" aria-hidden="true">
+                    <i class="bi bi-exclamation-triangle"></i>
+                </div>
+                <h5 class="card-title">Alertas de Stock</h5>
+                <p class="text-muted">Productos críticos</p>
+                <span class="badge bg-warning">{{ estadisticas.alertas_inventario }} alertas</span>
+            </div>
+        </a>
+    </div>
+
+    <!-- Ajustes -->
+    <div class="col-md-6 col-xl-4">
+        <a href="{% url 'ventas:ajustes_inventario' negocio.id %}" class="action-card h-100 text-decoration-none" 
+           role="button" aria-label="Ajustes de inventario" tabindex="0">
+            <div class="card-body text-center p-4">
+                <div class="metric-icon usuarios mx-auto mb-3" aria-hidden="true">
+                    <i class="bi bi-sliders"></i>
+                </div>
+                <h5 class="card-title">Ajustes de Inventario</h5>
+                <p class="text-muted">Entradas y salidas</p>
+                <span class="badge bg-info">Gestionar</span>
+            </div>
+        </a>
+    </div>
+</div>
+
+<!-- Información del Negocio -->
+<div class="row">
+    <div class="col-md-8">
+        <div class="card">
+            <div class="card-header">
+                <h5 class="card-title mb-0">
+                    <i class="bi bi-info-circle me-2"></i>Información del Negocio
+                </h5>
+            </div>
+            <div class="card-body">
+                <div class="row">
+                    <div class="col-sm-6">
+                        <p><strong>Nombre:</strong> {{ negocio.nombre }}</p>
+                        <p><strong>Tipo:</strong> {{ negocio.tipo_negocio.nombre }}</p>
+                        <p><strong>Dirección:</strong> {{ negocio.direccion|default:"No configurada" }}</p>
+                    </div>
+                    <div class="col-sm-6">
+                        <p><strong>Ciudad:</strong> {{ negocio.ciudad|default:"No configurada" }}</p>
+                        <p><strong>Estado:</strong> {{ negocio.estado|default:"No configurado" }}</p>
+                        <p><strong>Código Postal:</strong> {{ negocio.codigo_postal|default:"No configurado" }}</p>
+                    </div>
+                </div>
+                <div class="mt-3">
+                    <p><strong>Creado:</strong> {{ negocio.fecha_creacion|date:"d/m/Y H:i" }}</p>
+                    <p><strong>Última actualización:</strong> {{ negocio.fecha_actualizacion|date:"d/m/Y H:i" }}</p>
+                </div>
+            </div>
+        </div>
+    </div>
+    
+    <div class="col-md-4">
+        <div class="card">
+            <div class="card-header">
+                <h6 class="card-title mb-0">
+                    <i class="bi bi-question-circle me-2"></i>¿Necesitas ayuda?
+                </h6>
+            </div>
+            <div class="card-body">
+                <p class="text-muted small mb-3">
+                    Configura tu negocio paso a paso o contacta soporte.
+                </p>
+                <div class="d-grid gap-2">
+                    <button type="button" class="btn btn-primary btn-sm" data-action="configure-advanced" aria-label="Configurar negocio avanzado">
+                        <i class="bi bi-gear" aria-hidden="true"></i> Configurar
+                    </button>
+                    <a href="#" class="btn btn-outline-secondary btn-sm">
+                        <i class="bi bi-headset"></i> Soporte
+                    </a>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}
+
+{% block extra_js %}
+<script src="{% static 'js/dashboard_negocio.js' %}"></script>
+{% endblock %}

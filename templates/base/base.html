@@ -1,0 +1,523 @@
+{% load static %}
+<!DOCTYPE html>
+<html lang="es" data-theme="light">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <meta http-equiv="X-UA-Compatible" content="ie=edge">
+    <meta name="description" content="Sistema POS SaaS Multi-tenant para pequeños negocios mexicanos">
+    
+    <title>{% block title %}Punto de Venta{% endblock %} | {{ negocio.nombre|default:"POS Abarrotes" }}</title>
+    
+    <!-- Skip Links para accesibilidad WCAG 2.1 AA -->
+    <style>
+        .skip-links {
+            position: absolute;
+            top: -40px;
+            left: 6px;
+            background: #000;
+            color: #fff;
+            padding: 8px;
+            z-index: 10000;
+            text-decoration: none;
+            border-radius: 0 0 4px 4px;
+            font-weight: bold;
+            transition: top 0.3s;
+        }
+        .skip-links:focus {
+            top: 0;
+            color: #fff;
+        }
+    </style>
+    
+    <!-- Favicon - Usando emoji como favicon temporal -->
+    <link rel="icon" href="data:image/svg+xml,<svg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 100 100%22><text y=%22.9em%22 font-size=%2290%22>🛒</text></svg>">
+    
+    <!-- Bootstrap 5 CSS -->
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.2/dist/css/bootstrap.min.css" rel="stylesheet">
+    
+    <!-- Bootstrap Icons -->
+    <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.2/font/bootstrap-icons.min.css">
+    
+    <!-- Toast Notifications CSS -->
+    <link rel="stylesheet" href="{% static 'css/toast.css' %}">
+    
+    <!-- Font Awesome - ELIMINADO: Redundante con Bootstrap Icons -->
+    
+    <!-- DataTables CSS -->
+    <link rel="stylesheet" href="https://cdn.datatables.net/1.13.7/css/dataTables.bootstrap5.min.css">
+    
+    <!-- SweetAlert2 -->
+    <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/sweetalert2@11/dist/sweetalert2.min.css">
+    
+    <!-- Select2 -->
+    <link href="https://cdn.jsdelivr.net/npm/select2@4.1.0-rc.0/dist/css/select2.min.css" rel="stylesheet" />
+    <link href="https://cdn.jsdelivr.net/npm/select2-bootstrap-5-theme@1.3.0/dist/select2-bootstrap-5-theme.min.css" rel="stylesheet" />
+    
+    <!-- Custom CSS -->
+    <link rel="stylesheet" href="{% static 'css/main.css' %}">
+    <link rel="stylesheet" href="{% static 'css/sidebar.css' %}">
+    <link rel="stylesheet" href="{% static 'css/responsive.css' %}">
+    <link rel="stylesheet" href="{% static 'css/accessibility.css' %}">
+    
+    {% block extra_css %}{% endblock %}
+    
+    <!-- Script INMEDIATO para prevenir flash del sidebar -->
+    <script>
+        // Ejecutar ANTES de que se muestre la página
+        (function() {
+            const isCollapsed = localStorage.getItem('sidebarCollapsed') === 'true';
+            if (isCollapsed) {
+                // Agregar clase al HTML para estado colapsado ANTES de mostrar
+                document.documentElement.classList.add('sidebar-collapsed-initial');
+            }
+        })();
+    </script>
+    
+    <style>
+        :root {
+            --primary-color: #2563eb;
+            --secondary-color: #64748b;
+            --success-color: #10b981;
+            --danger-color: #ef4444;
+            --warning-color: #f59e0b;
+            --info-color: #3b82f6;
+            --dark-color: #1e293b;
+            --light-color: #f8fafc;
+            --sidebar-width: 280px;
+            --navbar-height: 65px;
+        }
+        
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+        
+        body {
+            font-family: 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', 'Roboto', sans-serif;
+            background-color: #f1f5f9;
+            color: #334155;
+        }
+        
+        /* Layout Principal */
+        .wrapper {
+            display: flex;
+            min-height: 100vh;
+        }
+        
+        /* Sidebar - IMPORTANTE: Estado inicial basado en localStorage */
+        .sidebar {
+            width: var(--sidebar-width);
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            position: fixed;
+            height: 100vh;
+            left: 0;
+            top: 0;
+            z-index: 1000;
+            transition: all 0.3s ease;
+            overflow-y: auto;
+            box-shadow: 4px 0 10px rgba(0,0,0,0.1);
+        }
+        
+        .sidebar.collapsed {
+            width: 80px;
+        }
+        
+        /* Contenido Principal */
+        .main-content {
+            flex: 1;
+            margin-left: var(--sidebar-width);
+            transition: all 0.3s ease;
+            min-height: 100vh;
+        }
+        
+        .main-content.expanded {
+            margin-left: 80px;
+        }
+        
+        /* Fix para prevenir flash inicial */
+        .sidebar-loading {
+            visibility: hidden;
+        }
+        
+        /* Estado inicial colapsado - aplicado via JavaScript ANTES de mostrar */
+        html.sidebar-collapsed-initial .sidebar {
+            width: 80px;
+        }
+        
+        html.sidebar-collapsed-initial .main-content {
+            margin-left: 80px;
+        }
+        
+        /* Aplicar estado colapsado específico al estado inicial */
+        html.sidebar-collapsed-initial .sidebar .logo-text,
+        html.sidebar-collapsed-initial .sidebar .user-details,
+        html.sidebar-collapsed-initial .sidebar .nav-text,
+        html.sidebar-collapsed-initial .sidebar .badge,
+        html.sidebar-collapsed-initial .sidebar .submenu-arrow {
+            display: none;
+        }
+        
+        html.sidebar-collapsed-initial .sidebar .sidebar-header {
+            justify-content: center;
+            padding: 1.5rem 0.5rem;
+        }
+        
+        html.sidebar-collapsed-initial .sidebar .user-info {
+            justify-content: center;
+            padding: 1rem 0.5rem;
+        }
+        
+        html.sidebar-collapsed-initial .sidebar .nav-link {
+            justify-content: center;
+            padding: 0.75rem;
+        }
+        
+        html.sidebar-collapsed-initial .sidebar .submenu {
+            display: none !important;
+        }
+        
+        html.sidebar-collapsed-initial .sidebar .sidebar-footer {
+            flex-direction: column;
+            gap: 1rem;
+        }
+        
+        /* Navbar Superior */
+        .navbar-top {
+            background: #ffffff;
+            height: var(--navbar-height);
+            padding: 0 2rem;
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            box-shadow: 0 2px 4px rgba(0,0,0,0.05);
+            position: sticky;
+            top: 0;
+            z-index: 999;
+        }
+        
+        /* Contenido de la Página */
+        .page-content {
+            padding: 2rem;
+        }
+        
+        /* Cards Personalizadas */
+        .custom-card {
+            background: #ffffff;
+            border-radius: 12px;
+            box-shadow: 0 1px 3px rgba(0,0,0,0.12);
+            border: none;
+            transition: all 0.3s ease;
+        }
+        
+        .custom-card:hover {
+            box-shadow: 0 4px 6px rgba(0,0,0,0.15);
+            transform: translateY(-2px);
+        }
+        
+        /* Botones Personalizados */
+        .btn-primary-custom {
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            border: none;
+            color: white;
+            padding: 0.6rem 1.5rem;
+            border-radius: 8px;
+            font-weight: 500;
+            transition: all 0.3s ease;
+        }
+        
+        .btn-primary-custom:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 4px 12px rgba(102, 126, 234, 0.4);
+        }
+        
+        /* Responsive */
+        @media (max-width: 768px) {
+            .sidebar {
+                transform: translateX(-100%);
+            }
+            
+            .sidebar.active {
+                transform: translateX(0);
+            }
+            
+            .main-content {
+                margin-left: 0;
+            }
+            
+            .navbar-top {
+                padding: 0 1rem;
+            }
+        }
+        
+        /* Loader */
+        .loader-wrapper {
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background: rgba(255,255,255,0.95);
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            z-index: 9999;
+            opacity: 0;
+            visibility: hidden;
+            transition: all 0.3s ease;
+        }
+        
+        .loader-wrapper.active {
+            opacity: 1;
+            visibility: visible;
+        }
+        
+        /* Animaciones */
+        @keyframes fadeIn {
+            from {
+                opacity: 0;
+                transform: translateY(20px);
+            }
+            to {
+                opacity: 1;
+                transform: translateY(0);
+            }
+        }
+        
+        .fade-in {
+            animation: fadeIn 0.5s ease;
+        }
+    </style>
+</head>
+<body>
+    <!-- Skip Links para navegación accesible -->
+    <a href="#main-content" class="skip-links">Saltar al contenido principal</a>
+    <a href="#sidebar-nav" class="skip-links">Saltar a navegación</a>
+    
+    <!-- Loader -->
+    <div class="loader-wrapper" id="loader">
+        <div class="spinner-border text-primary" role="status">
+            <span class="visually-hidden">Cargando...</span>
+        </div>
+    </div>
+
+    <!-- Wrapper Principal -->
+    <div class="wrapper">
+        <!-- Sidebar -->
+        {% block sidebar %}
+            {% if not skip_default_sidebar %}
+                {% include 'components/sidebar.html' %}
+            {% endif %}
+        {% endblock %}
+        
+        <!-- Contenido Principal -->
+        <div class="main-content sidebar-loading" id="main-content">
+            <!-- Navbar Superior -->
+            {% block navbar %}
+                {% if not skip_default_navbar %}
+                    {% include 'components/navbar_cliente.html' %}
+                {% endif %}
+            {% endblock %}
+            
+            <!-- Contenido de la Página -->
+            <div class="page-content">
+                <!-- Breadcrumbs -->
+                {% block breadcrumbs %}
+                <nav aria-label="breadcrumb" class="mb-4">
+                    <ol class="breadcrumb">
+                        <li class="breadcrumb-item"><a href="{% url 'nucleo:dashboard_cliente' %}">
+                            <i class="bi bi-house-door"></i> Inicio</a>
+                        </li>
+                        {% block breadcrumb_items %}{% endblock %}
+                    </ol>
+                </nav>
+                {% endblock %}
+                
+                <!-- Mensajes del Sistema -->
+                {% if messages %}
+                <div class="messages-container mb-4">
+                    {% for message in messages %}
+                    <div class="alert alert-{{ message.tags|default:'info' }} alert-dismissible fade show" role="alert">
+                        <i class="bi bi-{% if message.tags == 'success' %}check-circle{% elif message.tags == 'error' %}exclamation-triangle{% elif message.tags == 'warning' %}exclamation-circle{% else %}info-circle{% endif %}"></i>
+                        {{ message }}
+                        <button type="button" class="btn-close" data-bs-dismiss="alert" aria-label="Close"></button>
+                    </div>
+                    {% endfor %}
+                </div>
+                {% endif %}
+                
+                <!-- Contenido Principal de la Página -->
+                <div class="content-wrapper fade-in">
+                    {% block content %}{% endblock %}
+                </div>
+            </div>
+            
+            <!-- Footer -->
+            {% block footer %}
+                {% include 'components/footer.html' %}
+            {% endblock %}
+        </div>
+    </div>
+    
+    <!-- Modal Container -->
+    {% block modals %}{% endblock %}
+    
+    <!-- jQuery -->
+    <script src="https://code.jquery.com/jquery-3.7.1.min.js"></script>
+    
+    <!-- Bootstrap JS Bundle -->
+    <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.2/dist/js/bootstrap.bundle.min.js"></script>
+    
+    <!-- DataTables JS -->
+    <script src="https://cdn.datatables.net/1.13.7/js/jquery.dataTables.min.js"></script>
+    <script src="https://cdn.datatables.net/1.13.7/js/dataTables.bootstrap5.min.js"></script>
+    
+    <!-- SweetAlert2 -->
+    <script src="https://cdn.jsdelivr.net/npm/sweetalert2@11"></script>
+    
+    <!-- Select2 -->
+    <script src="https://cdn.jsdelivr.net/npm/select2@4.1.0-rc.0/dist/js/select2.min.js"></script>
+    
+    <!-- Chart.js -->
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+    
+    <!-- Moment.js -->
+    <script src="https://cdn.jsdelivr.net/npm/moment@2.29.4/moment.min.js"></script>
+    <script src="https://cdn.jsdelivr.net/npm/moment@2.29.4/locale/es.js"></script>
+    
+    <!-- Custom JS -->
+    <script src="{% static 'js/main.js' %}"></script>
+    
+    <script>
+        // Configuración global
+        moment.locale('es');
+        
+        // CSRF Token para AJAX
+        function getCookie(name) {
+            let cookieValue = null;
+            if (document.cookie && document.cookie !== '') {
+                const cookies = document.cookie.split(';');
+                for (let i = 0; i < cookies.length; i++) {
+                    const cookie = cookies[i].trim();
+                    if (cookie.substring(0, name.length + 1) === (name + '=')) {
+                        cookieValue = decodeURIComponent(cookie.substring(name.length + 1));
+                        break;
+                    }
+                }
+            }
+            return cookieValue;
+        }
+        
+        const csrftoken = getCookie('csrftoken');
+        
+        // Configuración AJAX global
+        $.ajaxSetup({
+            beforeSend: function(xhr, settings) {
+                if (!(/^http:.*/.test(settings.url) || /^https:.*/.test(settings.url))) {
+                    xhr.setRequestHeader("X-CSRFToken", csrftoken);
+                }
+            }
+        });
+        
+        // Toggle Sidebar
+        function toggleSidebar() {
+            $('.sidebar').toggleClass('collapsed');
+            $('.main-content').toggleClass('expanded');
+            localStorage.setItem('sidebarCollapsed', $('.sidebar').hasClass('collapsed'));
+        }
+        
+        // Event listeners para botones con data-action
+        $(document).on('click', '[data-action="toggle-sidebar"]', function(e) {
+            e.preventDefault();
+            toggleSidebar();
+            this.blur(); // Remover focus después del click
+        });
+        
+        // Restaurar estado del sidebar
+        $(document).ready(function() {
+            // Ocultar loader
+            setTimeout(() => {
+                $('#loader').removeClass('active');
+            }, 300);
+            
+            // Aplicar estado definitivo del sidebar y remover clases temporales
+            const isCollapsed = localStorage.getItem('sidebarCollapsed') === 'true';
+            
+            if (isCollapsed) {
+                $('.sidebar').addClass('collapsed');
+                $('.main-content').addClass('expanded');
+            }
+            
+            // Remover clases temporales y hacer visible el sidebar
+            $('.sidebar, .main-content').removeClass('sidebar-loading');
+            document.documentElement.classList.remove('sidebar-collapsed-initial');
+            
+            // Hacer visible el sidebar después de aplicar estado correcto
+            setTimeout(() => {
+                $('.sidebar').css('visibility', 'visible');
+            }, 50);
+            
+            // Inicializar tooltips
+            var tooltipTriggerList = [].slice.call(document.querySelectorAll('[data-bs-toggle="tooltip"]'))
+            var tooltipList = tooltipTriggerList.map(function (tooltipTriggerEl) {
+                return new bootstrap.Tooltip(tooltipTriggerEl)
+            });
+            
+            // Inicializar Select2
+            $('.select2').select2({
+                theme: 'bootstrap-5',
+                language: 'es'
+            });
+            
+            // Inicializar DataTables
+            if ($('.datatable').length) {
+                $('.datatable').DataTable({
+                    language: {
+                        url: '//cdn.datatables.net/plug-ins/1.13.7/i18n/es-ES.json',
+                    },
+                    responsive: true,
+                    pageLength: 25
+                });
+            }
+        });
+        
+        // Función para mostrar notificaciones
+        function showNotification(type, title, message) {
+            Swal.fire({
+                icon: type,
+                title: title,
+                text: message,
+                toast: true,
+                position: 'top-end',
+                showConfirmButton: false,
+                timer: 3000,
+                timerProgressBar: true
+            });
+        }
+        
+        // Función para confirmar acciones
+        function confirmAction(title, message, callback) {
+            Swal.fire({
+                title: title,
+                text: message,
+                icon: 'warning',
+                showCancelButton: true,
+                confirmButtonColor: '#3085d6',
+                cancelButtonColor: '#d33',
+                confirmButtonText: 'Sí, continuar',
+                cancelButtonText: 'Cancelar'
+            }).then((result) => {
+                if (result.isConfirmed) {
+                    callback();
+                }
+            });
+        }
+    </script>
+    
+    <!-- Toast Notifications JS -->
+    <script src="{% static 'js/toast.js' %}"></script>
+    
+    {% block extra_js %}{% endblock %}
+</body>
+</html>

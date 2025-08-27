@@ -1,0 +1,204 @@
+{% load static %}
+<footer class="main-footer">
+    <div class="footer-content">
+        <div class="footer-left">
+            <span class="copyright">
+                &copy; 2025 {{ negocio.nombre|default:"POS Abarrotes" }}. Todos los derechos reservados.
+            </span>
+            <span class="separator">|</span>
+            <span class="version">
+                Versión 1.0.0
+            </span>
+        </div>
+        
+        <div class="footer-center">
+            <div class="footer-stats">
+                <span class="stat-item">
+                    <i class="bi bi-clock"></i>
+                    <span id="current-time">{{ now|date:"H:i" }}</span>
+                </span>
+                <span class="stat-item">
+                    <i class="bi bi-calendar3"></i>
+                    {{ now|date:"d/m/Y" }}
+                </span>
+                <span class="stat-item">
+                    <i class="bi bi-wifi"></i>
+                    <span class="connection-status online">En línea</span>
+                </span>
+            </div>
+        </div>
+        
+        <div class="footer-right">
+            <div class="footer-links">
+                <a href="#" class="footer-link">Términos</a>
+                <a href="#" class="footer-link">Privacidad</a>
+                <a href="#" class="footer-link">Soporte</a>
+                <a href="#" class="footer-link" target="_blank">
+                    <i class="bi bi-book"></i> Docs
+                </a>
+            </div>
+        </div>
+    </div>
+</footer>
+
+<style>
+.main-footer {
+    background: white;
+    border-top: 1px solid #e5e7eb;
+    padding: 1rem 2rem;
+    margin-top: auto;
+}
+
+.footer-content {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    flex-wrap: wrap;
+    gap: 1rem;
+}
+
+.footer-left,
+.footer-center,
+.footer-right {
+    display: flex;
+    align-items: center;
+    gap: 1rem;
+}
+
+.copyright {
+    color: var(--secondary-color);
+    font-size: 0.875rem;
+}
+
+.separator {
+    color: #d1d5db;
+}
+
+.version {
+    color: var(--secondary-color);
+    font-size: 0.875rem;
+    background: #f3f4f6;
+    padding: 0.25rem 0.5rem;
+    border-radius: 4px;
+}
+
+.footer-stats {
+    display: flex;
+    gap: 1.5rem;
+}
+
+.stat-item {
+    display: flex;
+    align-items: center;
+    gap: 0.5rem;
+    color: var(--secondary-color);
+    font-size: 0.875rem;
+}
+
+.stat-item i {
+    font-size: 1rem;
+}
+
+.connection-status {
+    position: relative;
+    padding-left: 1rem;
+}
+
+.connection-status::before {
+    content: '';
+    position: absolute;
+    left: 0;
+    top: 50%;
+    transform: translateY(-50%);
+    width: 8px;
+    height: 8px;
+    border-radius: 50%;
+    background: #10b981;
+    animation: pulse 2s infinite;
+}
+
+.connection-status.offline::before {
+    background: #ef4444;
+    animation: none;
+}
+
+@keyframes pulse {
+    0% {
+        box-shadow: 0 0 0 0 rgba(16, 185, 129, 0.7);
+    }
+    70% {
+        box-shadow: 0 0 0 10px rgba(16, 185, 129, 0);
+    }
+    100% {
+        box-shadow: 0 0 0 0 rgba(16, 185, 129, 0);
+    }
+}
+
+.footer-links {
+    display: flex;
+    gap: 1.5rem;
+}
+
+.footer-link {
+    color: var(--secondary-color);
+    text-decoration: none;
+    font-size: 0.875rem;
+    transition: color 0.3s ease;
+}
+
+.footer-link:hover {
+    color: var(--primary-color);
+}
+
+/* Responsive */
+@media (max-width: 768px) {
+    .main-footer {
+        padding: 1rem;
+    }
+    
+    .footer-content {
+        flex-direction: column;
+        text-align: center;
+    }
+    
+    .footer-left,
+    .footer-center,
+    .footer-right {
+        width: 100%;
+        justify-content: center;
+    }
+    
+    .footer-stats {
+        flex-wrap: wrap;
+        justify-content: center;
+    }
+}
+</style>
+
+<script>
+// Actualizar reloj en tiempo real
+function updateTime() {
+    const now = new Date();
+    const hours = String(now.getHours()).padStart(2, '0');
+    const minutes = String(now.getMinutes()).padStart(2, '0');
+    const seconds = String(now.getSeconds()).padStart(2, '0');
+    document.getElementById('current-time').textContent = `${hours}:${minutes}:${seconds}`;
+}
+
+// Actualizar cada segundo
+setInterval(updateTime, 1000);
+updateTime();
+
+// Detectar estado de conexión
+window.addEventListener('online', function() {
+    document.querySelector('.connection-status').textContent = 'En línea';
+    document.querySelector('.connection-status').classList.remove('offline');
+    document.querySelector('.connection-status').classList.add('online');
+});
+
+window.addEventListener('offline', function() {
+    document.querySelector('.connection-status').textContent = 'Sin conexión';
+    document.querySelector('.connection-status').classList.remove('online');
+    document.querySelector('.connection-status').classList.add('offline');
+});
+</script>

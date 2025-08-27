@@ -1,0 +1,331 @@
+{% load static %}
+<nav class="navbar-top">
+    <div class="navbar-left">
+        <!-- Toggle Sidebar Mobile -->
+        <button class="btn-toggle-mobile d-md-none" data-action="toggle-sidebar">
+            <i class="bi bi-list"></i>
+        </button>
+        
+        <!-- Info del Negocio -->
+        <div class="pos-business-info">
+            <div class="business-logo">
+                {% if negocio.tipo_negocio.codigo == 'abarrotes' %}
+                    <i class="bi bi-basket"></i>
+                {% elif negocio.tipo_negocio.codigo == 'ferreteria' %}
+                    <i class="bi bi-tools"></i>
+                {% elif negocio.tipo_negocio.codigo == 'farmacia' %}
+                    <i class="bi bi-capsule"></i>
+                {% elif negocio.tipo_negocio.codigo == 'papeleria' %}
+                    <i class="bi bi-journal"></i>
+                {% elif negocio.tipo_negocio.codigo == 'carniceria' %}
+                    <i class="bi bi-shop"></i>
+                {% elif negocio.tipo_negocio.codigo == 'panaderia' %}
+                    <i class="bi bi-bread-slice"></i>
+                {% else %}
+                    <i class="bi bi-shop"></i>
+                {% endif %}
+            </div>
+            <div class="business-details">
+                <span class="business-name">{{ negocio.nombre }}</span>
+            </div>
+        </div>
+    </div>
+    
+    <div class="navbar-right">
+        <!-- Información de Turno -->
+        <div class="shift-info">
+            <span class="shift-time" id="currentTime"></span>
+            <span class="shift-status badge bg-success fs-6 px-3 py-2">Turno Activo</span>
+        </div>
+        
+        <!-- Accesos Rápidos POS -->
+        <div class="quick-actions">
+            <!-- Alertas de Stock -->
+            <a href="{% url 'ventas:alertas_stock' negocio.id %}" 
+               class="quick-action-btn position-relative text-decoration-none d-inline-flex align-items-center justify-content-center" 
+               id="btnAlertasStock"
+               data-bs-toggle="tooltip"
+               title="Alertas de Stock"
+               style="cursor: pointer;">
+                <i class="bi bi-exclamation-triangle"></i>
+                <span class="position-absolute top-0 start-100 translate-middle badge rounded-pill bg-danger d-flex align-items-center justify-content-center" id="contadorAlertasNav" style="font-size: 0.75rem !important; min-width: 1.4rem; height: 1.4rem; font-weight: bold;">
+                    0
+                </span>
+            </a>
+            
+            <!-- Estado de Caja -->
+            <button class="quick-action-btn" 
+                    type="button" 
+                    data-action="open-cash-status"
+                    data-bs-toggle="tooltip"
+                    title="Estado de Caja">
+                <i class="bi bi-cash-stack"></i>
+            </button>
+        </div>
+        
+        <!-- Menú de Usuario -->
+        <div class="dropdown user-menu">
+            <button class="btn btn-link user-menu-btn" 
+                    type="button" 
+                    data-bs-toggle="dropdown" 
+                    aria-expanded="false">
+                <div class="user-avatar-small">
+                    <i class="bi bi-person-circle"></i>
+                </div>
+                <div class="user-info-small">
+                    <span class="user-name-small">{{ user.get_full_name|default:user.username }}</span>
+                    <i class="bi bi-chevron-down ms-1"></i>
+                </div>
+            </button>
+            <ul class="dropdown-menu dropdown-menu-end">
+                <li class="dropdown-header">
+                    <div class="user-dropdown-header">
+                        <i class="bi bi-person-circle fs-1"></i>
+                        <div>
+                            <strong>{{ user.get_full_name|default:user.username }}</strong>
+                            <br>
+                            <small class="text-muted">{{ user.email }}</small>
+                            <br>
+                            <span class="badge bg-primary">Cajero</span>
+                        </div>
+                    </div>
+                </li>
+                <li><hr class="dropdown-divider"></li>
+                
+                <li><a class="dropdown-item" href="{% url 'nucleo:dashboard_cliente' %}">
+                    <i class="bi bi-house me-2"></i> Dashboard Principal
+                </a></li>
+                
+                <li><a class="dropdown-item" href="{% url 'nucleo:dashboard_negocio' negocio.id %}">
+                    <i class="bi bi-gear me-2"></i> Configurar Negocio
+                </a></li>
+                
+                <li><a class="dropdown-item" href="#" data-action="change-shift">
+                    <i class="bi bi-arrow-repeat me-2"></i> Cambio de Turno
+                </a></li>
+                
+                <li><hr class="dropdown-divider"></li>
+                
+                <li><a class="dropdown-item" href="#">
+                    <i class="bi bi-question-circle me-2"></i> Ayuda del POS
+                </a></li>
+                
+                <li><hr class="dropdown-divider"></li>
+                
+                <li>
+                    <a href="{% url 'nucleo:logout' %}" class="dropdown-item text-danger">
+                        <i class="bi bi-box-arrow-right me-2"></i> Cerrar Sesión
+                    </a>
+                </li>
+            </ul>
+        </div>
+    </div>
+</nav>
+
+<style>
+.navbar-top {
+    background: white;
+    height: 90px;
+    min-height: 90px;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    padding: 0 2rem;
+    gap: 2rem;
+    border-bottom: 1px solid #e5e7eb;
+    box-shadow: 0 2px 4px rgba(0,0,0,0.05);
+    position: sticky;
+    top: 0;
+    z-index: 999;
+}
+
+.navbar-left {
+    display: flex;
+    align-items: center;
+    gap: 1rem;
+    flex: 1;
+}
+
+.navbar-right {
+    display: flex;
+    align-items: center;
+    gap: 1.5rem;
+}
+
+.btn-toggle-mobile {
+    background: transparent;
+    border: none;
+    font-size: 1.5rem;
+    color: var(--dark-color);
+    padding: 0.5rem;
+}
+
+.pos-business-info {
+    display: flex;
+    align-items: center;
+    gap: 0.75rem;
+}
+
+.business-logo {
+    width: 50px;
+    height: 50px;
+    background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+    border-radius: 10px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    color: white;
+    font-size: 1.6rem;
+}
+
+.business-details {
+    display: flex;
+    flex-direction: column;
+}
+
+.business-name {
+    font-weight: 600;
+    color: var(--dark-color);
+    font-size: 1.5rem;
+    line-height: 1.2;
+}
+
+.shift-info {
+    display: flex;
+    align-items: center;
+    gap: 0.75rem;
+    padding-right: 1rem;
+    border-right: 1px solid #e5e7eb;
+}
+
+.shift-time {
+    font-weight: 600;
+    color: var(--dark-color);
+    font-size: 1.1rem;
+    font-family: 'Courier New', monospace;
+}
+
+.quick-actions {
+    display: flex;
+    align-items: center;
+    gap: 0.75rem;
+}
+
+.quick-action-btn {
+    display: inline-flex;
+    align-items: center;
+    padding: 0.75rem 1rem;
+    color: var(--secondary-color);
+    text-decoration: none;
+    border-radius: 8px;
+    transition: all 0.3s ease;
+    background: transparent;
+    border: none;
+    cursor: pointer;
+    font-size: 1.3rem;
+}
+
+.quick-action-btn:hover {
+    background: #f1f5f9;
+    color: var(--primary-color);
+}
+
+.user-menu-btn {
+    display: flex;
+    align-items: center;
+    gap: 0.5rem;
+    text-decoration: none;
+    color: var(--dark-color);
+    padding: 0.25rem;
+}
+
+.user-menu-btn:hover {
+    color: var(--primary-color);
+}
+
+.user-avatar-small {
+    font-size: 2.2rem;
+    color: var(--secondary-color);
+}
+
+.user-info-small {
+    display: flex;
+    align-items: center;
+}
+
+.user-name-small {
+    font-weight: 500;
+    font-size: 1.1rem;
+}
+
+.user-dropdown-header {
+    display: flex;
+    align-items: center;
+    gap: 1rem;
+    padding: 0.5rem;
+}
+
+/* Responsive */
+@media (max-width: 768px) {
+    .navbar-top {
+        padding: 0 1rem;
+    }
+    
+    .business-details {
+        display: none;
+    }
+    
+    .shift-info {
+        display: none;
+    }
+    
+    .quick-action-btn span {
+        display: none !important;
+    }
+}
+
+@media (max-width: 576px) {
+    .user-info-small {
+        display: none;
+    }
+    
+    .pos-business-info .business-logo {
+        width: 35px;
+        height: 35px;
+        font-size: 1rem;
+    }
+}
+</style>
+
+<script>
+// Actualizar tiempo en tiempo real
+function updateCurrentTime() {
+    const now = new Date();
+    const timeString = now.toLocaleTimeString('es-MX', {
+        hour: '2-digit',
+        minute: '2-digit',
+        second: '2-digit'
+    });
+    document.getElementById('currentTime').textContent = timeString;
+}
+
+// Actualizar cada segundo
+setInterval(updateCurrentTime, 1000);
+updateCurrentTime(); // Llamada inicial
+
+// Funciones placeholder para el POS
+function mostrarAlertasStock() {
+    // Implementar lógica de alertas de stock
+    console.log('Mostrar alertas de stock');
+}
+
+function abrirEstadoCaja() {
+    // Redirigir a la página de corte de caja
+    window.location.href = "{% url 'ventas:pos_corte_caja' negocio.id %}";
+}
+
+function abrirCambioTurno() {
+    // Implementar lógica de cambio de turno
+    console.log('Abrir cambio de turno');
+}
+</script>

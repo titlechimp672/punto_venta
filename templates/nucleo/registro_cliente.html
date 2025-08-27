@@ -1,0 +1,446 @@
+{% extends 'base/base_auth.html' %}
+{% load static %}
+
+{% block title %}Crear Cuenta - Sistema POS{% endblock %}
+
+{% block extra_css %}
+<style>
+    body {
+        font-family: 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', 'Roboto', sans-serif;
+        background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+        min-height: 100vh;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        padding: 2rem;
+    }
+    
+    .register-container {
+        max-width: 500px;
+        width: 100%;
+        margin: auto;
+    }
+    
+    .register-card {
+        background: white;
+        border-radius: 20px;
+        box-shadow: 0 20px 60px rgba(0,0,0,0.1);
+        overflow: hidden;
+    }
+    
+    .register-header {
+        background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+        color: white;
+        padding: 2.5rem 2rem;
+        text-align: center;
+    }
+    
+    .logo-icon {
+        width: 60px;
+        height: 60px;
+        background: rgba(255,255,255,0.2);
+        border-radius: 15px;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        margin: 0 auto 1rem;
+        font-size: 1.8rem;
+    }
+    
+    .form-control {
+        padding: 0.75rem 1rem;
+        border: 1px solid #e0e0e0;
+        border-radius: 10px;
+        font-size: 0.95rem;
+        transition: all 0.3s ease;
+    }
+    
+    .form-control:focus {
+        border-color: #667eea;
+        box-shadow: 0 0 0 3px rgba(102, 126, 234, 0.1);
+    }
+    
+    .form-label {
+        font-weight: 500;
+        color: #333;
+        margin-bottom: 0.5rem;
+    }
+    
+    .btn-register {
+        background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+        color: white;
+        border: none;
+        padding: 0.875rem;
+        border-radius: 10px;
+        font-weight: 600;
+        font-size: 1rem;
+        transition: transform 0.2s, box-shadow 0.2s;
+    }
+    
+    .btn-register:hover {
+        transform: translateY(-2px);
+        box-shadow: 0 10px 25px rgba(102, 126, 234, 0.3);
+        color: white;
+    }
+    
+    .plan-badge {
+        display: inline-block;
+        padding: 0.5rem 1rem;
+        background: linear-gradient(135deg, #f093fb 0%, #f5576c 100%);
+        color: white;
+        border-radius: 20px;
+        font-size: 0.85rem;
+        font-weight: 600;
+        margin-top: 1rem;
+    }
+    
+    
+    .divider {
+        text-align: center;
+        margin: 1.5rem 0;
+        position: relative;
+    }
+    
+    .divider::before {
+        content: '';
+        position: absolute;
+        top: 50%;
+        left: 0;
+        right: 0;
+        height: 1px;
+        background: #e0e0e0;
+    }
+    
+    .divider span {
+        background: white;
+        padding: 0 1rem;
+        position: relative;
+        color: #999;
+        font-size: 0.85rem;
+    }
+    
+    .phone-input-group {
+        display: flex;
+        gap: 0.5rem;
+    }
+    
+    .phone-input-group select {
+        flex: 0 0 auto;
+        width: 110px;
+    }
+    
+    .phone-input-group input {
+        flex: 1;
+    }
+    
+    .alert {
+        border-radius: 10px;
+        border: none;
+    }
+    
+    .password-requirements {
+        background: #f8f9fa;
+        border-radius: 10px;
+        padding: 1rem;
+        margin-top: 0.5rem;
+        font-size: 0.85rem;
+    }
+    
+    .requirement {
+        color: #999;
+        margin: 0.25rem 0;
+        transition: color 0.3s;
+    }
+    
+    .requirement.valid {
+        color: #28a745;
+    }
+    
+    .requirement i {
+        margin-right: 0.5rem;
+        width: 15px;
+        text-align: center;
+    }
+</style>
+{% endblock %}
+
+{% block content %}
+<div class="container">
+    <div class="register-container">
+        <!-- Logo y regreso -->
+        <div class="text-center mb-3">
+            <a href="{% url 'nucleo:landing' %}" class="text-white text-decoration-none">
+                <i class="bi bi-arrow-left me-2"></i>Volver al inicio
+            </a>
+        </div>
+        
+        <!-- Card principal -->
+        <div class="register-card">
+            <!-- Header -->
+            <div class="register-header">
+                <div class="logo-icon">
+                    <i class="bi bi-shop"></i>
+                </div>
+                <h3 class="mb-2">Crear Cuenta Empresarial</h3>
+                <p class="mb-0 opacity-90">Sistema POS Multi-Negocio</p>
+                <div class="plan-badge">
+                    <i class="bi bi-gift me-1"></i>
+                    Plan Gratuito - 30 días
+                </div>
+            </div>
+            
+            <!-- Body -->
+            <div class="card-body p-4">
+                <!-- Mensajes -->
+                {% if messages %}
+                    {% for message in messages %}
+                        <div class="alert alert-{{ message.tags }} alert-dismissible fade show" role="alert">
+                            {{ message }}
+                            <button type="button" class="btn-close" data-bs-dismiss="alert"></button>
+                        </div>
+                    {% endfor %}
+                {% endif %}
+                
+                <!-- Formulario -->
+                <form method="post" action="{% url 'nucleo:registro_cliente' %}" id="registroForm">
+                    {% csrf_token %}
+                    
+                    <!-- Mostrar errores del formulario -->
+                    {% if form.errors %}
+                        <div class="alert alert-danger">
+                            <h6><i class="bi bi-exclamation-triangle me-2"></i>Corrige los siguientes errores:</h6>
+                            <ul class="mb-0">
+                                {% for field, errors in form.errors.items %}
+                                    {% for error in errors %}
+                                        <li>{{ field }}: {{ error }}</li>
+                                    {% endfor %}
+                                {% endfor %}
+                            </ul>
+                        </div>
+                    {% endif %}
+                    
+                    <!-- Nombre completo -->
+                    <div class="mb-3">
+                        <label for="nombre" class="form-label">
+                            <i class="bi bi-person me-1"></i>
+                            Nombre completo
+                        </label>
+                        <input type="text" 
+                               class="form-control" 
+                               id="nombre" 
+                               name="nombre"
+                               placeholder="Juan Pérez González"
+                               required>
+                    </div>
+                    
+                    <!-- Email -->
+                    <div class="mb-3">
+                        <label for="email" class="form-label">
+                            <i class="bi bi-envelope me-1"></i>
+                            Correo electrónico
+                        </label>
+                        <input type="email" 
+                               class="form-control" 
+                               id="email" 
+                               name="email"
+                               placeholder="tu@correo.com"
+                               required>
+                        <small class="text-muted">Será tu usuario para iniciar sesión</small>
+                    </div>
+                    
+                    <!-- Teléfono -->
+                    <div class="mb-3">
+                        <label class="form-label">
+                            <i class="bi bi-phone me-1"></i>
+                            Teléfono celular
+                        </label>
+                        <div class="phone-input-group">
+                            <select class="form-control" name="codigo_pais" required>
+                                <option value="+52">🇲🇽 +52</option>
+                                <option value="+1">🇺🇸 +1</option>
+                                <option value="+34">🇪🇸 +34</option>
+                            </select>
+                            <input type="tel" 
+                                   class="form-control" 
+                                   name="celular"
+                                   placeholder="55 1234 5678"
+                                   pattern="[0-9\s]+"
+                                   maxlength="15"
+                                   required>
+                        </div>
+                        <small class="text-muted">Para recuperación de cuenta y notificaciones</small>
+                    </div>
+                    
+                    <!-- RFC -->
+                    <div class="mb-3">
+                        <label for="rfc" class="form-label">
+                            <i class="bi bi-credit-card-2-front me-1"></i>
+                            RFC (opcional)
+                        </label>
+                        <input type="text" 
+                               class="form-control" 
+                               id="rfc" 
+                               name="rfc"
+                               placeholder="XAXX010101000"
+                               maxlength="13"
+                               style="text-transform: uppercase;">
+                        <small class="text-muted">Podrás agregarlo después si no lo tienes ahora</small>
+                    </div>
+                    
+                    <!-- Contraseña -->
+                    <div class="mb-3">
+                        <label for="password" class="form-label">
+                            <i class="bi bi-lock me-1"></i>
+                            Contraseña
+                        </label>
+                        <input type="password" 
+                               class="form-control" 
+                               id="password" 
+                               name="password"
+                               placeholder="••••••••"
+                               required>
+                        <div class="password-requirements">
+                            <div class="requirement" id="req-length">
+                                <i class="bi bi-circle"></i>
+                                Mínimo 8 caracteres
+                            </div>
+                            <div class="requirement" id="req-upper">
+                                <i class="bi bi-circle"></i>
+                                Una letra mayúscula
+                            </div>
+                            <div class="requirement" id="req-number">
+                                <i class="bi bi-circle"></i>
+                                Un número
+                            </div>
+                        </div>
+                    </div>
+                    
+                    <!-- Confirmar contraseña -->
+                    <div class="mb-3">
+                        <label for="password2" class="form-label">
+                            <i class="bi bi-lock-fill me-1"></i>
+                            Confirmar contraseña
+                        </label>
+                        <input type="password" 
+                               class="form-control" 
+                               id="password2" 
+                               name="password2"
+                               placeholder="••••••••"
+                               required>
+                    </div>
+                    
+                    <!-- Términos y condiciones -->
+                    <div class="form-check mb-4">
+                        <input class="form-check-input" 
+                               type="checkbox" 
+                               id="terminos" 
+                               name="terminos"
+                               value="on"
+                               required>
+                        <label class="form-check-label" for="terminos">
+                            Acepto los 
+                            <a href="#" class="text-decoration-none">términos y condiciones</a>
+                            y la 
+                            <a href="#" class="text-decoration-none">política de privacidad</a>
+                        </label>
+                    </div>
+                    
+                    <!-- Botón de registro -->
+                    <button type="submit" class="btn btn-register w-100">
+                        <i class="bi bi-rocket-takeoff me-2"></i>
+                        Crear mi cuenta gratis
+                    </button>
+                </form>
+                
+                <!-- Divider -->
+                <div class="divider">
+                    <span>o</span>
+                </div>
+                
+                <!-- Link a login -->
+                <div class="text-center">
+                    <p class="mb-0">
+                        ¿Ya tienes cuenta?
+                        <a href="{% url 'nucleo:login' %}" class="text-decoration-none fw-bold">
+                            Iniciar sesión
+                        </a>
+                    </p>
+                </div>
+            </div>
+        </div>
+        
+        <!-- Footer info -->
+        <div class="text-center mt-4 text-white">
+            <small>
+                <i class="bi bi-shield-check me-1"></i>
+                Tu información está segura y encriptada
+            </small>
+        </div>
+    </div>
+</div>
+{% endblock %}
+
+{% block extra_js %}
+<script>
+    // Validación de contraseña en tiempo real
+    const passwordInput = document.getElementById('password');
+    const password2Input = document.getElementById('password2');
+    
+    passwordInput.addEventListener('input', function() {
+        const password = this.value;
+        
+        // Validar longitud
+        const lengthReq = document.getElementById('req-length');
+        if (password.length >= 8) {
+            lengthReq.classList.add('valid');
+            lengthReq.querySelector('i').className = 'bi bi-check-circle-fill text-success';
+        } else {
+            lengthReq.classList.remove('valid');
+            lengthReq.querySelector('i').className = 'bi bi-circle';
+        }
+        
+        // Validar mayúscula
+        const upperReq = document.getElementById('req-upper');
+        if (/[A-Z]/.test(password)) {
+            upperReq.classList.add('valid');
+            upperReq.querySelector('i').className = 'bi bi-check-circle-fill text-success';
+        } else {
+            upperReq.classList.remove('valid');
+            upperReq.querySelector('i').className = 'bi bi-circle';
+        }
+        
+        // Validar número
+        const numberReq = document.getElementById('req-number');
+        if (/[0-9]/.test(password)) {
+            numberReq.classList.add('valid');
+            numberReq.querySelector('i').className = 'bi bi-check-circle-fill text-success';
+        } else {
+            numberReq.classList.remove('valid');
+            numberReq.querySelector('i').className = 'bi bi-circle';
+        }
+    });
+    
+    // Validar que las contraseñas coincidan
+    document.getElementById('registroForm').addEventListener('submit', function(e) {
+        if (passwordInput.value !== password2Input.value) {
+            e.preventDefault();
+            alert('Las contraseñas no coinciden');
+            password2Input.focus();
+        }
+    });
+    
+    // Formatear RFC en mayúsculas
+    document.getElementById('rfc').addEventListener('input', function() {
+        this.value = this.value.toUpperCase();
+    });
+    
+    // Auto-cerrar alertas
+    setTimeout(function() {
+        const alerts = document.querySelectorAll('.alert');
+        alerts.forEach(function(alert) {
+            const bsAlert = new bootstrap.Alert(alert);
+            bsAlert.close();
+        });
+    }, 5000);
+</script>
+{% endblock %}

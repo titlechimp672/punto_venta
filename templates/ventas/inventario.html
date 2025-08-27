@@ -1,0 +1,758 @@
+{% extends 'base/base.html' %}
+{% load static %}
+
+{% block title %}Inventario{% endblock %}
+
+{% block breadcrumb_items %}
+<li class="breadcrumb-item"><a href="{% url 'nucleo:dashboard_negocio' negocio.id %}">{{ negocio.nombre }}</a></li>
+<li class="breadcrumb-item active" aria-current="page">Inventario</li>
+{% endblock %}
+
+{% block content %}
+<!-- Estadísticas del Inventario -->
+<div class="row mb-4">
+    <div class="col-lg-3 col-md-6 mb-3">
+        <div class="card custom-card">
+            <div class="card-body">
+                <div class="d-flex justify-content-between align-items-center">
+                    <div>
+                        <h5 class="card-title text-muted mb-0">Total Productos</h5>
+                        <h3 class="mb-0">{{ total_productos }}</h3>
+                    </div>
+                    <div class="text-primary">
+                        <i class="bi bi-box-seam fs-1"></i>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+    
+    <div class="col-lg-3 col-md-6 mb-3">
+        <div class="card custom-card">
+            <div class="card-body">
+                <div class="d-flex justify-content-between align-items-center">
+                    <div>
+                        <h5 class="card-title text-muted mb-0">Stock Bajo</h5>
+                        <h3 class="mb-0 text-warning">{{ productos_bajo_stock }}</h3>
+                    </div>
+                    <div class="text-warning">
+                        <i class="bi bi-exclamation-triangle fs-1"></i>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+    
+    <div class="col-lg-3 col-md-6 mb-3">
+        <div class="card custom-card">
+            <div class="card-body">
+                <div class="d-flex justify-content-between align-items-center">
+                    <div>
+                        <h5 class="card-title text-muted mb-0">Agotados</h5>
+                        <h3 class="mb-0 text-danger">{{ productos_agotados }}</h3>
+                    </div>
+                    <div class="text-danger">
+                        <i class="bi bi-x-circle fs-1"></i>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+    
+    <div class="col-lg-3 col-md-6 mb-3">
+        <div class="card custom-card">
+            <div class="card-body">
+                <div class="d-flex justify-content-between align-items-center">
+                    <div>
+                        <h5 class="card-title text-muted mb-0">Normal</h5>
+                        <h3 class="mb-0 text-success">{{ productos_stock_normal|default:"0" }}</h3>
+                    </div>
+                    <div class="text-success">
+                        <i class="bi bi-check-circle fs-1"></i>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- Filtros y Búsqueda -->
+<div class="card custom-card mb-4">
+    <div class="card-header">
+        <h5 class="card-title mb-0">
+            <i class="bi bi-funnel me-2"></i>Filtros de Inventario
+        </h5>
+    </div>
+    <div class="card-body">
+        <form method="GET" class="row g-3">
+            <div class="col-md-4">
+                <label for="search" class="form-label">Buscar Producto</label>
+                <input type="text" class="form-control" id="search" name="search" 
+                       value="{{ search }}" placeholder="Nombre, código, SKU...">
+            </div>
+            
+            <div class="col-md-3">
+                <label for="categoria" class="form-label">Categoría</label>
+                <select class="form-select" id="categoria" name="categoria">
+                    <option value="">Todas las categorías</option>
+                    {% for categoria in categorias %}
+                        <option value="{{ categoria.id }}" {% if categoria.id|stringformat:"s" == categoria_id %}selected{% endif %}>
+                            {{ categoria.nombre }}
+                        </option>
+                    {% endfor %}
+                </select>
+            </div>
+            
+            <div class="col-md-3">
+                <label for="estado_stock" class="form-label">Estado del Stock</label>
+                <select class="form-select" id="estado_stock" name="estado_stock">
+                    <option value="todos" {% if estado_stock == "todos" %}selected{% endif %}>Todos</option>
+                    <option value="normal" {% if estado_stock == "normal" %}selected{% endif %}>Normal</option>
+                    <option value="bajo" {% if estado_stock == "bajo" %}selected{% endif %}>Stock Bajo</option>
+                    <option value="agotado" {% if estado_stock == "agotado" %}selected{% endif %}>Agotado</option>
+                </select>
+            </div>
+            
+            <div class="col-md-2 d-flex align-items-end">
+                <button type="submit" class="btn btn-primary me-2">
+                    <i class="bi bi-search"></i> Filtrar
+                </button>
+                <a href="{% url 'ventas:inventario' negocio.id %}" class="btn btn-outline-secondary">
+                    <i class="bi bi-arrow-clockwise"></i>
+                </a>
+            </div>
+        </form>
+    </div>
+</div>
+
+<!-- Acciones Rápidas -->
+<div class="d-flex justify-content-between align-items-center mb-3">
+    <h4>Productos en Inventario</h4>
+    <div class="btn-group">
+        <a href="{% url 'ventas:ajustes_inventario' negocio.id %}" class="btn btn-primary">
+            <i class="bi bi-plus-circle me-1"></i>Ajustar Stock
+        </a>
+        <a href="{% url 'ventas:reportes_inventario' negocio.id %}" class="btn btn-outline-primary">
+            <i class="bi bi-graph-up me-1"></i>Reportes
+        </a>
+        <a href="{% url 'ventas:alertas_stock' negocio.id %}" class="btn btn-outline-warning">
+            <i class="bi bi-bell me-1"></i>Alertas
+        </a>
+    </div>
+</div>
+
+<!-- Tabla de Productos -->
+<div class="card custom-card">
+    <div class="card-body">
+        {% if productos %}
+            <div class="table-responsive">
+                <table class="table table-hover">
+                    <thead class="table-light">
+                        <tr>
+                            <th>Producto</th>
+                            <th>Categoría</th>
+                            <th>Stock Actual</th>
+                            <th>Stock Mínimo</th>
+                            <th>Estado</th>
+                            <th>Precio Venta</th>
+                            <th>Valor Inventario</th>
+                            <th>Acciones</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        {% for producto in productos %}
+                        <tr>
+                            <td>
+                                <div>
+                                    <strong>{{ producto.producto_maestro.nombre_comercial }}</strong>
+                                    {% if producto.sku_local %}
+                                        <br><small class="text-muted">SKU: {{ producto.sku_local }}</small>
+                                    {% endif %}
+                                    {% if producto.producto_maestro.codigo_global %}
+                                        <br><small class="text-muted">Código: {{ producto.producto_maestro.codigo_global }}</small>
+                                    {% endif %}
+                                </div>
+                            </td>
+                            <td>{{ producto.producto_maestro.categoria_maestra.nombre }}</td>
+                            <td>
+                                <span class="fw-bold">{{ producto.stock_actual }}</span>
+                                <small class="text-muted">{{ producto.producto_maestro.get_unidad_medida_display }}</small>
+                            </td>
+                            <td>{{ producto.stock_minimo }}</td>
+                            <td>
+                                {% if producto.stock_agotado %}
+                                    <span class="badge bg-danger">Agotado</span>
+                                {% elif producto.stock_bajo %}
+                                    <span class="badge bg-warning">Stock Bajo</span>
+                                {% else %}
+                                    <span class="badge bg-success">Normal</span>
+                                {% endif %}
+                            </td>
+                            <td>${{ producto.precio_venta|floatformat:2 }}</td>
+                            <td>
+                                <strong>${{ producto.valor_stock|floatformat:2 }}</strong>
+                            </td>
+                            <td>
+                                <div class="btn-group btn-group-sm">
+                                    <button type="button" class="btn btn-outline-primary" 
+                                            data-action="ajustar-stock"
+                                            data-producto-id="{{ producto.id }}"
+                                            data-producto-nombre="{{ producto.producto_maestro.nombre_comercial }}"
+                                            data-stock-actual="{{ producto.stock_actual }}"
+                                            data-bs-toggle="tooltip" title="Ajustar Stock">
+                                        <i class="bi bi-pencil"></i>
+                                    </button>
+                                    <a href="{% url 'ventas:movimientos_producto' negocio.id producto.id %}" 
+                                       class="btn btn-outline-info" 
+                                       data-bs-toggle="tooltip" 
+                                       title="Ver Movimientos">
+                                        <i class="bi bi-clock-history"></i>
+                                    </a>
+                                </div>
+                            </td>
+                        </tr>
+                        {% endfor %}
+                    </tbody>
+                </table>
+            </div>
+            
+            <!-- Paginación -->
+            {% if productos.has_other_pages %}
+                <nav aria-label="Paginación de productos" class="mt-4">
+                    <ul class="pagination justify-content-center">
+                        {% if productos.has_previous %}
+                            <li class="page-item">
+                                <a class="page-link" href="?page={{ productos.previous_page_number }}{% if search %}&search={{ search }}{% endif %}{% if categoria_id %}&categoria={{ categoria_id }}{% endif %}{% if estado_stock != 'todos' %}&estado_stock={{ estado_stock }}{% endif %}">
+                                    Anterior
+                                </a>
+                            </li>
+                        {% endif %}
+                        
+                        {% for num in productos.paginator.page_range %}
+                            {% if productos.number == num %}
+                                <li class="page-item active">
+                                    <span class="page-link">{{ num }}</span>
+                                </li>
+                            {% else %}
+                                <li class="page-item">
+                                    <a class="page-link" href="?page={{ num }}{% if search %}&search={{ search }}{% endif %}{% if categoria_id %}&categoria={{ categoria_id }}{% endif %}{% if estado_stock != 'todos' %}&estado_stock={{ estado_stock }}{% endif %}">
+                                        {{ num }}
+                                    </a>
+                                </li>
+                            {% endif %}
+                        {% endfor %}
+                        
+                        {% if productos.has_next %}
+                            <li class="page-item">
+                                <a class="page-link" href="?page={{ productos.next_page_number }}{% if search %}&search={{ search }}{% endif %}{% if categoria_id %}&categoria={{ categoria_id }}{% endif %}{% if estado_stock != 'todos' %}&estado_stock={{ estado_stock }}{% endif %}">
+                                    Siguiente
+                                </a>
+                            </li>
+                        {% endif %}
+                    </ul>
+                </nav>
+            {% endif %}
+        {% else %}
+            <div class="text-center py-5">
+                <i class="bi bi-box-seam text-muted" style="font-size: 4rem;"></i>
+                <h4 class="text-muted mt-3">No se encontraron productos</h4>
+                <p class="text-muted">{% if search %}No hay productos que coincidan con tu búsqueda.{% else %}Aún no tienes productos en tu inventario.{% endif %}</p>
+                <a href="{% url 'ventas:catalogo_maestro' negocio.id %}" class="btn btn-primary">
+                    <i class="bi bi-plus me-1"></i>Agregar Productos
+                </a>
+            </div>
+        {% endif %}
+    </div>
+</div>
+
+<!-- Modal para Ajuste de Stock -->
+<div class="modal fade" id="modalAjusteStock" tabindex="-1" aria-labelledby="modalAjusteStockLabel" aria-hidden="true" role="dialog" aria-modal="true">
+    <div class="modal-dialog">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h5 class="modal-title" id="modalAjusteStockLabel">Ajustar Stock</h5>
+                <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Cerrar"></button>
+            </div>
+            <div class="modal-body">
+                <form id="formAjusteStock">
+                    {% csrf_token %}
+                    <input type="hidden" id="productoIdAjuste">
+                    
+                    <div class="alert alert-info" id="infoProducto">
+                        <h6 class="mb-1" id="productoNombre">Producto</h6>
+                        <p class="mb-0">Stock actual: <strong id="stockActual">0</strong> unidades</p>
+                    </div>
+                    
+                    <div class="mb-3">
+                        <label for="tipoMovimiento" class="form-label">Tipo de Movimiento *</label>
+                        <select class="form-select" id="tipoMovimiento" required aria-required="true">
+                            <option value="">Seleccione un tipo...</option>
+                            <option value="entrada">➕ Entrada de Mercancía</option>
+                            <option value="ajuste">⚖️ Ajuste de Inventario</option>
+                            <option value="devolucion">↩️ Devolución</option>
+                            <option value="merma">❌ Merma/Pérdida</option>
+                        </select>
+                    </div>
+                    
+                    <div class="mb-3">
+                        <label for="cantidad" class="form-label">Cantidad *</label>
+                        <input type="number" class="form-control" id="cantidad" step="0.01" required aria-required="true" aria-describedby="cantidad-help">
+                        <div id="cantidad-help" class="form-text">
+                            <i class="bi bi-info-circle" aria-hidden="true"></i> 
+                            <span id="cantidad-help-text">Selecciona primero el tipo de movimiento</span>
+                        </div>
+                    </div>
+                    
+                    <div class="mb-3">
+                        <label for="motivo" class="form-label">Motivo</label>
+                        <textarea class="form-control" id="motivo" rows="2" maxlength="200" 
+                                placeholder="Describe el motivo del ajuste..." aria-describedby="motivo-help"></textarea>
+                        <div id="motivo-help" class="form-text">Opcional - Máximo 200 caracteres</div>
+                    </div>
+                </form>
+            </div>
+            <div class="modal-footer">
+                <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Cancelar</button>
+                <button type="button" class="btn btn-primary" id="btnAplicarAjuste" data-action="aplicar-ajuste">
+                    <i class="bi bi-check-circle me-1" aria-hidden="true"></i>Aplicar Ajuste
+                </button>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}
+
+{% block extra_js %}
+<script>
+/**
+ * Gestor de Inventario - JavaScript
+ * Manejo de ajustes de stock con event delegation y mejor UX
+ */
+class InventarioManager {
+    constructor() {
+        this.modalElement = document.getElementById('modalAjusteStock');
+        this.modal = null;
+        this.init();
+    }
+    
+    init() {
+        this.bindEvents();
+        this.initTooltips();
+    }
+    
+    bindEvents() {
+        // Event delegation para todos los botones
+        document.addEventListener('click', (e) => this.handleClick(e));
+        
+        // Eventos del modal
+        if (this.modalElement) {
+            this.modalElement.addEventListener('shown.bs.modal', () => {
+                document.getElementById('tipoMovimiento').focus();
+            });
+            
+            // Soporte para teclas en el modal
+            this.modalElement.addEventListener('keydown', (e) => {
+                switch(e.key) {
+                    case 'Enter':
+                        if (!e.shiftKey) {
+                            // Solo procesar si no estamos en un textarea (para permitir saltos de línea)
+                            if (e.target.tagName !== 'TEXTAREA') {
+                                e.preventDefault();
+                                this.procesarAjusteStock(e);
+                            }
+                        }
+                        break;
+                    case 'Escape':
+                        e.preventDefault();
+                        this.modal.hide();
+                        break;
+                }
+            });
+        }
+        
+        // Event listeners adicionales para inputs del formulario
+        this.bindFormEvents();
+    }
+    
+    handleClick(e) {
+        const target = e.target.closest('[data-action]');
+        if (!target) return;
+        
+        const action = target.dataset.action;
+        
+        switch(action) {
+            case 'ajustar-stock':
+                this.abrirModalAjuste(target);
+                break;
+            case 'aplicar-ajuste':
+                this.procesarAjusteStock(e);
+                break;
+        }
+    }
+    
+    bindFormEvents() {
+        // Enter en campos específicos del modal
+        const formInputs = ['tipoMovimiento', 'cantidad', 'motivo'];
+        
+        formInputs.forEach(inputId => {
+            const input = document.getElementById(inputId);
+            if (input) {
+                input.addEventListener('keydown', (e) => {
+                    if (e.key === 'Enter') {
+                        e.preventDefault();
+                        
+                        // Si estamos en el último campo (motivo), procesar ajuste
+                        if (inputId === 'motivo') {
+                            this.procesarAjusteStock(e);
+                        } else {
+                            // Mover al siguiente campo
+                            this.moveToNextField(inputId);
+                        }
+                    }
+                });
+                
+                // Validación en tiempo real
+                input.addEventListener('input', (e) => {
+                    this.clearFieldValidation(input);
+                });
+                
+                input.addEventListener('change', (e) => {
+                    this.validateSingleField(input);
+                    
+                    // Actualizar texto de ayuda para cantidad según el tipo
+                    if (inputId === 'tipoMovimiento') {
+                        this.updateCantidadHelp(input.value);
+                    }
+                });
+            }
+        });
+    }
+    
+    moveToNextField(currentFieldId) {
+        const fieldOrder = ['tipoMovimiento', 'cantidad', 'motivo'];
+        const currentIndex = fieldOrder.indexOf(currentFieldId);
+        
+        if (currentIndex < fieldOrder.length - 1) {
+            const nextFieldId = fieldOrder[currentIndex + 1];
+            const nextField = document.getElementById(nextFieldId);
+            if (nextField) {
+                nextField.focus();
+            }
+        }
+    }
+    
+    clearFieldValidation(field) {
+        field.classList.remove('is-valid', 'is-invalid');
+        const feedback = field.parentNode.querySelector('.invalid-feedback');
+        if (feedback) {
+            feedback.remove();
+        }
+    }
+    
+    validateSingleField(field) {
+        const fieldId = field.id;
+        let isValid = true;
+        
+        switch(fieldId) {
+            case 'tipoMovimiento':
+                isValid = field.value !== '';
+                if (!isValid) {
+                    this.marcarInvalido(field, 'Selecciona un tipo de movimiento');
+                } else {
+                    this.marcarValido(field);
+                }
+                break;
+                
+            case 'cantidad':
+                const cantidad = parseFloat(field.value);
+                isValid = !isNaN(cantidad) && cantidad !== 0;
+                if (!isValid) {
+                    this.marcarInvalido(field, 'Ingresa una cantidad válida diferente de cero');
+                } else {
+                    this.marcarValido(field);
+                }
+                break;
+        }
+        
+        return isValid;
+    }
+    
+    updateCantidadHelp(tipoMovimiento) {
+        const helpText = document.getElementById('cantidad-help-text');
+        if (!helpText) return;
+        
+        switch(tipoMovimiento) {
+            case 'entrada':
+                helpText.textContent = '📦 Entrada: Cantidad de productos que llegan al inventario';
+                break;
+            case 'ajuste':
+                helpText.textContent = '⚖️ Ajuste: Ingresa el stock real actual (se establecerá este valor)';
+                helpText.style.fontWeight = 'bold';
+                helpText.style.color = '#0066cc';
+                break;
+            case 'devolucion':
+                helpText.textContent = '↩️ Devolución: Cantidad de productos devueltos por clientes';
+                break;
+            case 'merma':
+                helpText.textContent = '❌ Merma: Cantidad de productos perdidos, dañados o vencidos';
+                break;
+            default:
+                helpText.textContent = 'Selecciona primero el tipo de movimiento';
+                helpText.style.fontWeight = 'normal';
+                helpText.style.color = '';
+        }
+    }
+    
+    abrirModalAjuste(button) {
+        const productoId = button.dataset.productoId;
+        const nombre = button.dataset.productoNombre;
+        const stockActual = button.dataset.stockActual;
+        
+        
+        // Llenar datos del modal
+        document.getElementById('productoIdAjuste').value = productoId;
+        document.getElementById('productoNombre').textContent = nombre;
+        document.getElementById('stockActual').textContent = stockActual;
+        
+        // Limpiar formulario
+        document.getElementById('tipoMovimiento').value = '';
+        document.getElementById('cantidad').value = '';
+        document.getElementById('motivo').value = '';
+        
+        // Remover clases de validación previas
+        this.clearValidation();
+        
+        // Resetear texto de ayuda
+        this.updateCantidadHelp('');
+        
+        // Mostrar modal
+        this.modal = new bootstrap.Modal(this.modalElement);
+        this.modal.show();
+    }
+    
+    procesarAjusteStock(e) {
+        // Si viene del teclado, buscar el botón de aplicar ajuste
+        let btn = e.target;
+        if (!btn.dataset || btn.dataset.action !== 'aplicar-ajuste') {
+            btn = document.getElementById('btnAplicarAjuste');
+        }
+        
+        const productoId = document.getElementById('productoIdAjuste').value;
+        const cantidad = parseFloat(document.getElementById('cantidad').value);
+        const tipoMovimiento = document.getElementById('tipoMovimiento').value;
+        const motivo = document.getElementById('motivo').value.trim();
+        const stockActualStr = document.getElementById('stockActual').textContent;
+        const stockActual = parseFloat(stockActualStr);
+        
+        
+        // Validaciones
+        if (!this.validarFormulario(cantidad, tipoMovimiento)) {
+            
+            // Si viene del teclado, enfocar el primer campo con error
+            if (e.type === 'keydown') {
+                const firstInvalidField = this.modalElement.querySelector('.is-invalid');
+                if (firstInvalidField) {
+                    firstInvalidField.focus();
+                }
+            }
+            return;
+        }
+        
+        
+        // Mostrar loading
+        const originalText = btn.innerHTML;
+        btn.innerHTML = '<span class="spinner-border spinner-border-sm me-1" aria-hidden="true"></span>Procesando...';
+        btn.disabled = true;
+        
+        // Construir datos de la petición
+        const requestData = {
+            producto_id: productoId,
+            cantidad: cantidad,
+            tipo_movimiento: tipoMovimiento,
+            motivo: motivo
+        };
+        
+        
+        // Petición AJAX
+        fetch("{% url 'ventas:ajustar_stock_ajax' negocio.id %}", {
+            method: 'POST',
+            headers: {
+                'Content-Type': 'application/x-www-form-urlencoded',
+                'X-CSRFToken': document.querySelector('[name=csrfmiddlewaretoken]').value
+            },
+            body: new URLSearchParams(requestData)
+        })
+        .then(response => {
+            return response.json();
+        })
+        .then(data => {
+            
+            if (data.success) {
+                this.showNotification('success', 'Éxito', data.message);
+                this.modal.hide();
+                
+                // Actualizar la fila en la tabla sin recargar
+                this.actualizarFilaStock(productoId, data.nuevo_stock);
+            } else {
+                this.showNotification('error', 'Error', data.message);
+            }
+        })
+        .catch(error => {
+            this.showNotification('error', 'Error', 'Error de conexión. Inténtalo nuevamente.');
+        })
+        .finally(() => {
+            btn.innerHTML = originalText;
+            btn.disabled = false;
+        });
+    }
+    
+    validarFormulario(cantidad, tipoMovimiento) {
+        let esValido = true;
+        
+        // Validar tipo de movimiento
+        const tipoSelect = document.getElementById('tipoMovimiento');
+        if (!tipoMovimiento) {
+            this.marcarInvalido(tipoSelect, 'Debes seleccionar un tipo de movimiento');
+            esValido = false;
+        } else {
+            this.marcarValido(tipoSelect);
+        }
+        
+        // Validar cantidad
+        const cantidadInput = document.getElementById('cantidad');
+        if (!cantidad || cantidad === 0 || isNaN(cantidad)) {
+            this.marcarInvalido(cantidadInput, 'Debes ingresar una cantidad válida diferente de cero');
+            esValido = false;
+        } else {
+            this.marcarValido(cantidadInput);
+        }
+        
+        return esValido;
+    }
+    
+    marcarInvalido(elemento, mensaje) {
+        elemento.classList.add('is-invalid');
+        elemento.classList.remove('is-valid');
+        
+        // Remover mensaje anterior
+        const feedbackAnterior = elemento.parentNode.querySelector('.invalid-feedback');
+        if (feedbackAnterior) {
+            feedbackAnterior.remove();
+        }
+        
+        // Agregar nuevo mensaje
+        const feedback = document.createElement('div');
+        feedback.className = 'invalid-feedback';
+        feedback.textContent = mensaje;
+        elemento.parentNode.appendChild(feedback);
+    }
+    
+    marcarValido(elemento) {
+        elemento.classList.add('is-valid');
+        elemento.classList.remove('is-invalid');
+        
+        // Remover mensaje de error
+        const feedback = elemento.parentNode.querySelector('.invalid-feedback');
+        if (feedback) {
+            feedback.remove();
+        }
+    }
+    
+    clearValidation() {
+        const inputs = this.modalElement.querySelectorAll('.form-control, .form-select');
+        inputs.forEach(input => {
+            input.classList.remove('is-valid', 'is-invalid');
+        });
+        
+        const feedbacks = this.modalElement.querySelectorAll('.invalid-feedback');
+        feedbacks.forEach(fb => fb.remove());
+    }
+    
+    actualizarFilaStock(productoId, nuevoStock) {
+        
+        // Buscar la fila del producto en la tabla
+        const filas = document.querySelectorAll('tbody tr');
+        let filaEncontrada = false;
+        
+        filas.forEach(fila => {
+            const btnAjustar = fila.querySelector('[data-action="ajustar-stock"]');
+            if (btnAjustar && btnAjustar.dataset.productoId === productoId) {
+                filaEncontrada = true;
+                // Actualizar stock actual en la tabla
+                const stockCell = fila.children[2]; // Columna "Stock Actual"
+                const stockSpan = stockCell.querySelector('.fw-bold');
+                if (stockSpan) {
+                    stockSpan.textContent = nuevoStock;
+                }
+                
+                // Actualizar el data attribute del botón
+                btnAjustar.dataset.stockActual = nuevoStock;
+                
+                // Actualizar el badge de estado si es necesario
+                const stockMinimo = parseFloat(fila.children[3].textContent); // Stock mínimo
+                const estadoCell = fila.children[4]; // Columna "Estado"
+                const badge = estadoCell.querySelector('.badge');
+                
+                if (nuevoStock <= 0) {
+                    badge.className = 'badge bg-danger';
+                    badge.textContent = 'Agotado';
+                } else if (nuevoStock <= stockMinimo) {
+                    badge.className = 'badge bg-warning';
+                    badge.textContent = 'Stock Bajo';
+                } else {
+                    badge.className = 'badge bg-success';
+                    badge.textContent = 'Normal';
+                }
+                
+                // Actualizar valor del inventario
+                const precioVenta = parseFloat(fila.children[5].textContent.replace('$', ''));
+                const valorInventario = (nuevoStock * precioVenta).toFixed(2);
+                const valorCell = fila.children[6];
+                valorCell.innerHTML = `<strong>$${valorInventario}</strong>`;
+                
+                // Destacar la fila actualizada
+                fila.style.backgroundColor = '#d4edda';
+                setTimeout(() => {
+                    fila.style.backgroundColor = '';
+                }, 2000);
+                
+            }
+        });
+        
+        if (!filaEncontrada) {
+            // Could not find the row to update
+        }
+    }
+    
+    
+    showNotification(type, title, message) {
+        // Implementación simple de notificación
+        if (typeof Swal !== 'undefined') {
+            Swal.fire({
+                icon: type === 'success' ? 'success' : type === 'error' ? 'error' : 'info',
+                title: title,
+                text: message,
+                toast: true,
+                position: 'top-end',
+                showConfirmButton: false,
+                timer: 3000
+            });
+        } else {
+            alert(`${title}: ${message}`);
+        }
+    }
+    
+    initTooltips() {
+        const tooltipTriggerList = document.querySelectorAll('[data-bs-toggle="tooltip"]');
+        tooltipTriggerList.forEach(tooltipTriggerEl => {
+            new bootstrap.Tooltip(tooltipTriggerEl);
+        });
+    }
+}
+
+// Inicializar cuando el DOM esté listo
+document.addEventListener('DOMContentLoaded', function() {
+    window.inventarioManager = new InventarioManager();
+});
+</script>
+{% endblock %}

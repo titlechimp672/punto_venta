@@ -1,0 +1,597 @@
+/* ========================================
+   SIDEBAR CLIENTE - SISTEMA SAAS
+   ======================================== */
+
+/* Variables CSS */
+:root {
+    --sidebar-width: 280px;
+    --sidebar-collapsed-width: 80px;
+    --sidebar-bg: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+    --sidebar-text: #ffffff;
+    --sidebar-text-muted: rgba(255, 255, 255, 0.7);
+    --sidebar-hover: rgba(255, 255, 255, 0.1);
+    --sidebar-active: rgba(255, 255, 255, 0.2);
+    --sidebar-shadow: 0 4px 20px rgba(0, 0, 0, 0.1);
+    --sidebar-transition: all 0.3s ease;
+}
+
+/* Sidebar Principal */
+.sidebar {
+    width: var(--sidebar-width);
+    height: 100vh;
+    background: var(--sidebar-bg);
+    position: fixed;
+    left: 0;
+    top: 0;
+    z-index: 1000;
+    display: flex;
+    flex-direction: column;
+    transition: var(--sidebar-transition);
+    box-shadow: var(--sidebar-shadow);
+    overflow: hidden;
+}
+
+/* Estado Colapsado */
+.sidebar.collapsed {
+    width: var(--sidebar-collapsed-width);
+}
+
+/* Centrado limpio para sidebar colapsado */
+.sidebar.collapsed .sidebar-header {
+    justify-content: center;
+    padding: 1.5rem 0.5rem;
+}
+
+.sidebar.collapsed .user-info {
+    justify-content: center;
+    padding: 1rem 0.5rem;
+}
+
+.sidebar.collapsed .user-details {
+    display: none;
+}
+
+.sidebar.collapsed .nav-text {
+    display: none;
+}
+
+.sidebar.collapsed .submenu-arrow {
+    display: none;
+}
+
+.sidebar.collapsed .badge {
+    display: none;
+}
+
+.sidebar.collapsed .nav-link {
+    justify-content: center;
+    padding: 0.75rem;
+}
+
+.sidebar.collapsed .nav-link i {
+    margin: 0;
+    width: auto;
+}
+
+.sidebar.collapsed .sidebar-footer {
+    flex-direction: column;
+    align-items: center;
+    gap: 0.8rem;
+    padding: 1rem 0.5rem;
+}
+
+/* Header del Sidebar */
+.sidebar-header {
+    padding: 1.5rem 1rem;
+    border-bottom: 1px solid rgba(255, 255, 255, 0.1);
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    min-height: 80px;
+}
+
+.logo-container {
+    display: flex;
+    align-items: center;
+    gap: 0.75rem;
+    flex: 1;
+}
+
+.logo-text {
+    font-size: 1.25rem;
+    font-weight: 600;
+    color: var(--sidebar-text);
+    white-space: nowrap;
+    opacity: 1;
+    transition: var(--sidebar-transition);
+}
+
+.sidebar.collapsed .logo-text {
+    opacity: 0;
+    width: 0;
+}
+
+.btn-toggle-sidebar {
+    background: none;
+    border: 2px solid rgba(255, 255, 255, 0.2);
+    color: transparent;
+    font-size: 1.25rem;
+    padding: 0.5rem;
+    border-radius: 50% !important;
+    cursor: pointer;
+    transition: var(--sidebar-transition);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    width: 40px;
+    height: 40px;
+    transform: translateX(5px);
+}
+
+.btn-toggle-sidebar i {
+    color: var(--sidebar-text);
+    text-shadow: 
+        0 0 3px rgba(255, 255, 255, 0.8),
+        0 0 6px rgba(255, 255, 255, 0.6),
+        1px 1px 3px rgba(0, 0, 0, 0.8);
+    transition: all 0.3s ease;
+    font-size: 1.25rem;
+}
+
+.btn-toggle-sidebar:hover {
+    background: rgba(255, 255, 255, 0.1);
+    border-color: rgba(255, 255, 255, 0.3);
+}
+
+.btn-toggle-sidebar:hover i {
+    color: var(--sidebar-text);
+    text-shadow: 
+        0 0 5px rgba(255, 255, 255, 1),
+        0 0 10px rgba(255, 255, 255, 0.8),
+        0 0 15px rgba(255, 255, 255, 0.6),
+        1px 1px 4px rgba(0, 0, 0, 0.9);
+    transform: scale(1.1);
+}
+
+
+/* Estilo del botón cuando sidebar está colapsado - agregar círculo */
+.sidebar.collapsed .btn-toggle-sidebar {
+    border: 2px solid rgba(255, 255, 255, 0.3);
+    border-radius: 50%;
+    background: none;
+    transform: translateX(0px);
+}
+
+.sidebar.collapsed .btn-toggle-sidebar:hover {
+    background: rgba(255, 255, 255, 0.1);
+    border-color: rgba(255, 255, 255, 0.5);
+}
+
+/* Información del Usuario */
+.user-info {
+    padding: 1rem;
+    border-bottom: 1px solid rgba(255, 255, 255, 0.1);
+    display: flex;
+    align-items: center;
+    gap: 0.75rem;
+    transition: var(--sidebar-transition);
+}
+
+.user-avatar {
+    font-size: 2rem;
+    color: transparent;
+    flex-shrink: 0;
+    position: relative;
+}
+
+.user-avatar i {
+    color: var(--sidebar-text);
+    text-shadow: 
+        0 0 3px rgba(255, 255, 255, 0.8),
+        0 0 6px rgba(255, 255, 255, 0.6),
+        1px 1px 3px rgba(0, 0, 0, 0.8);
+    transition: all 0.3s ease;
+    font-size: 2rem;
+}
+
+.user-details {
+    flex: 1;
+    min-width: 0;
+    opacity: 1;
+    transition: var(--sidebar-transition);
+}
+
+/* Eliminado - ya definido arriba de forma más simple */
+
+.user-name {
+    display: block;
+    font-size: 0.9rem;
+    font-weight: 600;
+    color: var(--sidebar-text);
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+}
+
+.user-role {
+    display: block;
+    font-size: 0.75rem;
+    color: var(--sidebar-text-muted);
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+}
+
+/* Navegación */
+.sidebar-nav {
+    flex: 1;
+    padding: 1rem 0;
+    overflow-y: auto;
+    overflow-x: hidden;
+}
+
+.nav-list {
+    list-style: none;
+    margin: 0;
+    padding: 0;
+}
+
+.nav-item {
+    margin: 0.25rem 0;
+}
+
+.nav-link {
+    display: flex;
+    align-items: center;
+    gap: 0.75rem;
+    padding: 0.75rem 1rem;
+    color: var(--sidebar-text);
+    text-decoration: none;
+    transition: var(--sidebar-transition);
+    border-radius: 0;
+    position: relative;
+}
+
+.nav-link:hover {
+    background: var(--sidebar-hover);
+    color: var(--sidebar-text);
+}
+
+.nav-link.active,
+.nav-item.active > .nav-link {
+    background: var(--sidebar-active);
+    color: var(--sidebar-text);
+}
+
+.nav-link i {
+    font-size: 1.1rem;
+    width: 20px;
+    text-align: center;
+    flex-shrink: 0;
+    color: var(--sidebar-text);
+    text-shadow: 
+        0 0 3px rgba(255, 255, 255, 0.8),
+        0 0 6px rgba(255, 255, 255, 0.6),
+        1px 1px 3px rgba(0, 0, 0, 0.8);
+    transition: all 0.3s ease;
+}
+
+.nav-link:hover i {
+    text-shadow: 
+        0 0 5px rgba(255, 255, 255, 1),
+        0 0 10px rgba(255, 255, 255, 0.8),
+        0 0 15px rgba(255, 255, 255, 0.6),
+        1px 1px 4px rgba(0, 0, 0, 0.9);
+    transform: scale(1.05);
+}
+
+/* Eliminar reglas complicadas - simplificado arriba */
+
+.nav-text {
+    white-space: nowrap;
+    opacity: 1;
+    transition: var(--sidebar-transition);
+}
+
+/* Eliminado - ya definido arriba */
+
+/* Submenús */
+.has-submenu .nav-link {
+    justify-content: space-between;
+    padding-right: 1.5rem;
+}
+
+.submenu-arrow {
+    font-size: 0.8rem;
+    transition: transform 0.15s ease;
+    opacity: 1;
+    margin-left: auto;
+    color: var(--sidebar-text-muted);
+}
+
+/* Eliminado - ya definido arriba */
+
+.has-submenu[aria-expanded="true"] .submenu-arrow,
+.nav-link[aria-expanded="true"] .submenu-arrow {
+    transform: rotate(180deg);
+    color: var(--sidebar-text);
+}
+
+.submenu {
+    list-style: none;
+    margin: 0;
+    padding: 0;
+    background: rgba(0, 0, 0, 0.15);
+    border-left: 3px solid rgba(255, 255, 255, 0.1);
+    max-height: 0;
+    overflow: hidden;
+    transition: all 0.15s ease;
+}
+
+.submenu.show {
+    max-height: 500px;
+    border-left-color: rgba(255, 255, 255, 0.3);
+}
+
+/* Acelerar transiciones de Bootstrap collapse para mejor UX */
+.submenu.collapsing {
+    transition: height 0.15s ease !important;
+}
+
+/* Acelerar todas las transiciones de collapse en el sidebar */
+.sidebar .collapse.collapsing {
+    transition: height 0.15s ease !important;
+}
+
+.sidebar.collapsed .submenu {
+    display: none !important;
+}
+
+.submenu li {
+    border-bottom: 1px solid rgba(255, 255, 255, 0.05);
+}
+
+.submenu li:last-child {
+    border-bottom: none;
+}
+
+.submenu .nav-link,
+.submenu a {
+    display: flex;
+    align-items: center;
+    gap: 0.75rem;
+    padding: 0.6rem 1rem 0.6rem 2.5rem;
+    font-size: 0.85rem;
+    color: var(--sidebar-text-muted);
+    background: transparent;
+    transition: all 0.2s ease;
+    border-radius: 0;
+    position: relative;
+    text-decoration: none;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+}
+
+.submenu .nav-link:hover,
+.submenu a:hover {
+    background: rgba(255, 255, 255, 0.08);
+    color: var(--sidebar-text);
+    padding-left: 2.7rem;
+    text-decoration: none;
+}
+
+.submenu .nav-link.active,
+.submenu a.active {
+    background: rgba(255, 255, 255, 0.15);
+    color: var(--sidebar-text);
+    font-weight: 500;
+}
+
+/* Removido: puntos bullet de submenús para mejor alineación con iconos */
+
+/* Iconos específicos en submenús */
+.submenu a i {
+    font-size: 1rem;
+    width: 16px;
+    text-align: center;
+    flex-shrink: 0;
+    color: var(--sidebar-text-muted);
+    text-shadow: 
+        0 0 2px rgba(255, 255, 255, 0.6),
+        0 0 4px rgba(255, 255, 255, 0.4),
+        1px 1px 2px rgba(0, 0, 0, 0.6);
+    transition: all 0.3s ease;
+}
+
+.submenu a:hover i,
+.submenu a.active i {
+    color: var(--sidebar-text);
+    text-shadow: 
+        0 0 4px rgba(255, 255, 255, 0.9),
+        0 0 8px rgba(255, 255, 255, 0.7),
+        0 0 12px rgba(255, 255, 255, 0.5),
+        1px 1px 3px rgba(0, 0, 0, 0.8);
+    transform: scale(1.05);
+}
+
+/* Badges */
+.badge {
+    font-size: 0.7rem;
+    padding: 0.25rem 0.5rem;
+    border-radius: 10px;
+    opacity: 1;
+    transition: var(--sidebar-transition);
+}
+
+/* Eliminado - ya definido arriba */
+
+/* Footer del Sidebar */
+.sidebar-footer {
+    padding: 1rem;
+    border-top: 1px solid rgba(255, 255, 255, 0.1);
+    display: flex;
+    justify-content: space-around;
+    gap: 0.5rem;
+    background: rgba(0, 0, 0, 0.05);
+    transition: var(--sidebar-transition);
+}
+
+/* Eliminado - ya definido arriba */
+
+.footer-link {
+    color: transparent;
+    font-size: 1.25rem;
+    padding: 0.6rem;
+    text-decoration: none;
+    transition: var(--sidebar-transition);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    background: transparent;
+    border: none;
+}
+
+.footer-link i {
+    color: var(--sidebar-text);
+    text-shadow: 
+        0 0 3px rgba(255, 255, 255, 0.8),
+        0 0 6px rgba(255, 255, 255, 0.6),
+        1px 1px 3px rgba(0, 0, 0, 0.8);
+    transition: all 0.3s ease;
+    font-size: 1.25rem;
+}
+
+.footer-link:hover i {
+    color: var(--sidebar-text);
+    text-shadow: 
+        0 0 5px rgba(255, 255, 255, 1),
+        0 0 10px rgba(255, 255, 255, 0.8),
+        0 0 15px rgba(255, 255, 255, 0.6),
+        1px 1px 4px rgba(0, 0, 0, 0.9);
+    transform: scale(1.1);
+}
+
+.footer-link.text-danger i {
+    color: #ff6b6b;
+    text-shadow: 
+        0 0 3px rgba(255, 107, 107, 0.8),
+        0 0 6px rgba(255, 107, 107, 0.6),
+        1px 1px 3px rgba(0, 0, 0, 0.8);
+}
+
+.footer-link.text-danger:hover i {
+    color: #ff4757;
+    text-shadow: 
+        0 0 5px rgba(255, 71, 87, 1),
+        0 0 10px rgba(255, 71, 87, 0.8),
+        0 0 15px rgba(255, 71, 87, 0.6),
+        1px 1px 4px rgba(0, 0, 0, 0.9);
+    transform: scale(1.15);
+}
+
+/* Estado Vacío */
+.empty-state {
+    padding: 1.5rem 1rem;
+    text-align: center;
+    color: var(--sidebar-text-muted);
+    background: rgba(0, 0, 0, 0.1);
+    margin: 0.5rem;
+    border-radius: 8px;
+    border: 1px solid rgba(255, 255, 255, 0.1);
+}
+
+.empty-state i {
+    font-size: 2.5rem;
+    margin-bottom: 0.8rem;
+    opacity: 0.6;
+    color: var(--sidebar-text);
+    text-shadow: 0 1px 2px rgba(0, 0, 0, 0.3);
+}
+
+.empty-state p {
+    color: var(--sidebar-text-muted);
+    font-size: 0.85rem;
+    line-height: 1.4;
+}
+
+.btn-outline-light.btn-xs {
+    font-size: 0.75rem;
+    padding: 0.4rem 0.8rem;
+    border-width: 1px;
+    border-color: rgba(255, 255, 255, 0.4);
+    color: var(--sidebar-text);
+    background: rgba(255, 255, 255, 0.1);
+    transition: all 0.2s ease;
+    border-radius: 15px;
+    text-shadow: 0 1px 2px rgba(0, 0, 0, 0.2);
+}
+
+.btn-outline-light.btn-xs:hover {
+    background: rgba(255, 255, 255, 0.2);
+    border-color: rgba(255, 255, 255, 0.6);
+    color: var(--sidebar-text);
+    transform: translateY(-1px);
+    box-shadow: 0 2px 6px rgba(0, 0, 0, 0.15);
+}
+
+/* Responsive */
+@media (max-width: 768px) {
+    .sidebar {
+        transform: translateX(-100%);
+        transition: transform 0.3s ease;
+    }
+    
+    .sidebar.active {
+        transform: translateX(0);
+    }
+    
+    .sidebar.collapsed {
+        transform: translateX(-100%);
+    }
+    
+    .sidebar.collapsed.active {
+        transform: translateX(0);
+        width: var(--sidebar-width);
+    }
+}
+
+/* Scrollbar del sidebar */
+.sidebar-nav::-webkit-scrollbar {
+    width: 4px;
+}
+
+.sidebar-nav::-webkit-scrollbar-track {
+    background: rgba(255, 255, 255, 0.1);
+}
+
+.sidebar-nav::-webkit-scrollbar-thumb {
+    background: rgba(255, 255, 255, 0.3);
+    border-radius: 2px;
+}
+
+.sidebar-nav::-webkit-scrollbar-thumb:hover {
+    background: rgba(255, 255, 255, 0.5);
+}
+
+/* Animaciones */
+@keyframes slideIn {
+    from {
+        opacity: 0;
+        transform: translateX(-10px);
+    }
+    to {
+        opacity: 1;
+        transform: translateX(0);
+    }
+}
+
+.nav-item {
+    animation: slideIn 0.3s ease forwards;
+}
+
+/* Estados loading */
+.sidebar-loading {
+    visibility: visible !important;
+}
+

@@ -1,0 +1,397 @@
+{% extends 'base/base.html' %}
+{% load static %}
+
+{% block title %}Productos - {{ negocio.nombre }}{% endblock %}
+
+{% block breadcrumb_items %}
+<li class="breadcrumb-item">
+    <a href="{% url 'nucleo:dashboard_negocio' negocio.id %}">{{ negocio.nombre }}</a>
+</li>
+<li class="breadcrumb-item active">Productos</li>
+{% endblock %}
+
+{% block sidebar %}
+    {% include 'components/sidebar_cliente.html' %}
+{% endblock %}
+
+{% block extra_css %}
+<style>
+    .product-card {
+        border: 1px solid #e5e7eb;
+        border-radius: 12px;
+        padding: 1.5rem;
+        margin-bottom: 1rem;
+        transition: all 0.3s ease;
+        background: white;
+    }
+    
+    .product-card:hover {
+        border-color: #667eea;
+        box-shadow: 0 4px 12px rgba(102, 126, 234, 0.15);
+    }
+    
+    .product-header {
+        display: flex;
+        justify-content: space-between;
+        align-items: start;
+        margin-bottom: 1rem;
+    }
+    
+    .product-title {
+        font-size: 1.1rem;
+        font-weight: 600;
+        color: #1e293b;
+        margin: 0;
+    }
+    
+    .product-code {
+        font-size: 0.8rem;
+        color: #64748b;
+        margin-top: 0.25rem;
+    }
+    
+    .product-prices {
+        display: grid;
+        grid-template-columns: repeat(auto-fit, minmax(120px, 1fr));
+        gap: 1rem;
+        margin: 1rem 0;
+    }
+    
+    .price-item {
+        text-align: center;
+        padding: 0.75rem;
+        background: #f8fafc;
+        border-radius: 8px;
+    }
+    
+    .price-label {
+        font-size: 0.8rem;
+        color: #64748b;
+        margin-bottom: 0.25rem;
+    }
+    
+    .price-value {
+        font-size: 1.1rem;
+        font-weight: 600;
+        color: #1e293b;
+    }
+    
+    .product-badges {
+        display: flex;
+        gap: 0.5rem;
+        flex-wrap: wrap;
+        margin-top: 1rem;
+    }
+    
+    .badge-custom {
+        padding: 0.25rem 0.75rem;
+        font-size: 0.8rem;
+        border-radius: 20px;
+    }
+    
+    .badge-active {
+        background: #dcfce7;
+        color: #166534;
+        border: 1px solid #bbf7d0;
+    }
+    
+    .badge-inactive {
+        background: #fef2f2;
+        color: #dc2626;
+        border: 1px solid #fecaca;
+    }
+    
+    .filters-section {
+        background: white;
+        border-radius: 12px;
+        padding: 1.5rem;
+        margin-bottom: 2rem;
+        box-shadow: 0 2px 4px rgba(0,0,0,0.1);
+    }
+    
+    .stats-row {
+        background: #f8fafc;
+        border-radius: 8px;
+        padding: 1rem;
+        margin-bottom: 1.5rem;
+    }
+    
+    /* Sistema de notificaciones toast */
+    .toast-container {
+        position: fixed;
+        top: 20px;
+        right: 20px;
+        z-index: 9999;
+    }
+    
+    .toast-custom {
+        background: white;
+        border-radius: 8px;
+        box-shadow: 0 4px 12px rgba(0, 0, 0, 0.15);
+        border-left: 4px solid #10b981;
+        min-width: 300px;
+        margin-bottom: 10px;
+        opacity: 0;
+        transform: translateX(100%);
+        transition: all 0.3s ease;
+    }
+    
+    .toast-custom.show {
+        opacity: 1;
+        transform: translateX(0);
+    }
+    
+    .toast-custom.error {
+        border-left-color: #ef4444;
+    }
+    
+    .toast-header-custom {
+        padding: 0.75rem 1rem;
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        border-bottom: 1px solid #f3f4f6;
+    }
+    
+    .toast-body-custom {
+        padding: 0.75rem 1rem;
+        color: #374151;
+    }
+    
+    .toast-title {
+        font-weight: 600;
+        color: #1f2937;
+        display: flex;
+        align-items: center;
+        gap: 0.5rem;
+    }
+    
+    .toast-close {
+        background: none;
+        border: none;
+        font-size: 1.2rem;
+        color: #9ca3af;
+        cursor: pointer;
+        padding: 0;
+        width: 20px;
+        height: 20px;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+    }
+    
+    .toast-close:hover {
+        color: #6b7280;
+    }
+</style>
+{% endblock %}
+
+{% block content %}
+<div class="container">
+    <!-- Header -->
+    <div class="d-flex justify-content-between align-items-center mb-4">
+        <div>
+            <h1 class="h3 mb-0">Productos Configurados</h1>
+            <p class="text-muted mb-0">{{ total_productos }} productos en total</p>
+        </div>
+        <div>
+            <a href="{% url 'ventas:catalogo_maestro' negocio.id %}" class="btn btn-primary">
+                <i class="bi bi-plus-circle me-2"></i>Agregar Productos
+            </a>
+        </div>
+    </div>
+    
+    <!-- Estadísticas rápidas -->
+    <div class="stats-row">
+        <div class="row text-center">
+            <div class="col-md-3">
+                <div class="h4 mb-0 text-primary">{{ total_productos }}</div>
+                <small class="text-muted">Total Productos</small>
+            </div>
+            <div class="col-md-3">
+                <div class="h4 mb-0 text-success">{{ productos|length }}</div>
+                <small class="text-muted">En esta página</small>
+            </div>
+            <div class="col-md-3">
+                <div class="h4 mb-0 text-info">{{ estadisticas.productos_activos }}</div>
+                <small class="text-muted">Activos en POS</small>
+            </div>
+            <div class="col-md-3">
+                <div class="h4 mb-0 text-warning">{{ estadisticas.alertas_inventario }}</div>
+                <small class="text-muted">Alertas Inventario</small>
+            </div>
+        </div>
+    </div>
+    
+    <!-- Filtros -->
+    <div class="filters-section">
+        <form method="get" class="row g-3">
+            <div class="col-md-4">
+                <label class="form-label">Buscar producto</label>
+                <input type="text" class="form-control" name="search" value="{{ search }}" 
+                       placeholder="Nombre, código, marca...">
+            </div>
+            <div class="col-md-3">
+                <label class="form-label">Categoría</label>
+                <select name="categoria" class="form-select">
+                    <option value="">Todas las categorías</option>
+                    {% for categoria in categorias %}
+                    <option value="{{ categoria.id }}" {% if categoria.id|stringformat:"s" == categoria_id %}selected{% endif %}>
+                        {{ categoria.departamento_maestro.nombre }} - {{ categoria.nombre }}
+                    </option>
+                    {% endfor %}
+                </select>
+            </div>
+            <div class="col-md-3">
+                <label class="form-label">Estado</label>
+                <select name="estado" class="form-select">
+                    <option value="todos" {% if estado == 'todos' %}selected{% endif %}>Todos</option>
+                    <option value="activos" {% if estado == 'activos' %}selected{% endif %}>Activos</option>
+                    <option value="inactivos" {% if estado == 'inactivos' %}selected{% endif %}>Inactivos</option>
+                    <option value="pos" {% if estado == 'pos' %}selected{% endif %}>Visibles en POS</option>
+                </select>
+            </div>
+            <div class="col-md-2">
+                <label class="form-label">&nbsp;</label>
+                <div class="d-grid">
+                    <button type="submit" class="btn btn-outline-primary">
+                        <i class="bi bi-search"></i> Filtrar
+                    </button>
+                </div>
+            </div>
+        </form>
+    </div>
+    
+    <!-- Lista de productos -->
+    {% if productos %}
+        {% for producto in productos %}
+        <div class="product-card">
+            <div class="product-header">
+                <div>
+                    <h3 class="product-title">{{ producto.producto_maestro.nombre_comercial }}</h3>
+                    <div class="product-code">
+                        <strong>Código:</strong> {{ producto.producto_maestro.codigo_global }}
+                        {% if producto.sku_local %}
+                        | <strong>SKU Local:</strong> {{ producto.sku_local }}
+                        {% endif %}
+                        {% if producto.producto_maestro.marca %}
+                        | <strong>Marca:</strong> {{ producto.producto_maestro.marca }}
+                        {% endif %}
+                    </div>
+                </div>
+                <div class="text-end">
+                    <a href="{% url 'ventas:editar_producto_negocio' negocio.id producto.id %}" 
+                       class="btn btn-sm btn-outline-primary">
+                        <i class="bi bi-pencil"></i> Editar
+                    </a>
+                </div>
+            </div>
+            
+            <div class="product-prices">
+                <div class="price-item">
+                    <div class="price-label">Precio Compra</div>
+                    <div class="price-value">${{ producto.precio_compra }}</div>
+                </div>
+                <div class="price-item">
+                    <div class="price-label">Precio Venta</div>
+                    <div class="price-value">${{ producto.precio_venta }}</div>
+                </div>
+                {% if producto.precio_mayoreo %}
+                <div class="price-item">
+                    <div class="price-label">Precio Mayoreo</div>
+                    <div class="price-value">${{ producto.precio_mayoreo }}</div>
+                    <small class="text-muted">≥{{ producto.cantidad_mayoreo }} pzs</small>
+                </div>
+                {% endif %}
+                <div class="price-item">
+                    <div class="price-label">Margen</div>
+                    <div class="price-value">{{ producto.margen_ganancia|floatformat:1 }}%</div>
+                </div>
+            </div>
+            
+            <div class="product-badges">
+                <span class="badge-custom {% if producto.activo_en_negocio %}badge-active{% else %}badge-inactive{% endif %}">
+                    {% if producto.activo_en_negocio %}
+                        <i class="bi bi-check-circle"></i> Activo
+                    {% else %}
+                        <i class="bi bi-x-circle"></i> Inactivo
+                    {% endif %}
+                </span>
+                
+                {% if producto.visible_en_pos %}
+                <span class="badge-custom badge-active">
+                    <i class="bi bi-eye"></i> Visible en POS
+                </span>
+                {% endif %}
+                
+                <span class="badge bg-light text-dark">
+                    {{ producto.producto_maestro.categoria_maestra.departamento_maestro.nombre }} - 
+                    {{ producto.producto_maestro.categoria_maestra.nombre }}
+                </span>
+                
+                {% if producto.producto_maestro.es_perecedero %}
+                <span class="badge bg-warning">
+                    <i class="bi bi-clock"></i> Perecedero
+                </span>
+                {% endif %}
+            </div>
+        </div>
+        {% endfor %}
+        
+        <!-- Paginación -->
+        {% if productos.has_other_pages %}
+        <nav aria-label="Paginación de productos">
+            <ul class="pagination justify-content-center">
+                {% if productos.has_previous %}
+                    <li class="page-item">
+                        <a class="page-link" href="?page={{ productos.previous_page_number }}{% if search %}&search={{ search }}{% endif %}{% if categoria_id %}&categoria={{ categoria_id }}{% endif %}{% if estado != 'todos' %}&estado={{ estado }}{% endif %}">
+                            Anterior
+                        </a>
+                    </li>
+                {% endif %}
+                
+                <li class="page-item active">
+                    <span class="page-link">
+                        Página {{ productos.number }} de {{ productos.paginator.num_pages }}
+                    </span>
+                </li>
+                
+                {% if productos.has_next %}
+                    <li class="page-item">
+                        <a class="page-link" href="?page={{ productos.next_page_number }}{% if search %}&search={{ search }}{% endif %}{% if categoria_id %}&categoria={{ categoria_id }}{% endif %}{% if estado != 'todos' %}&estado={{ estado }}{% endif %}">
+                            Siguiente
+                        </a>
+                    </li>
+                {% endif %}
+            </ul>
+        </nav>
+        {% endif %}
+        
+    {% else %}
+        <div class="text-center py-5">
+            <i class="bi bi-box-seam display-4 text-muted mb-3"></i>
+            <h4 class="text-muted">No hay productos configurados</h4>
+            <p class="text-muted mb-4">Comienza agregando productos del catálogo maestro</p>
+            <a href="{% url 'ventas:catalogo_maestro' negocio.id %}" class="btn btn-primary">
+                <i class="bi bi-plus-circle me-2"></i>Explorar Catálogo Maestro
+            </a>
+        </div>
+    {% endif %}
+</div>
+
+<!-- Contenedor de notificaciones toast -->
+<div class="toast-container" id="toastContainer"></div>
+{% endblock %}
+
+{% block extra_js %}
+<script>
+// Mostrar toast si hay mensajes de Django
+{% if messages %}
+    document.addEventListener('DOMContentLoaded', function() {
+        {% for message in messages %}
+            showToast('{{ message|escapejs }}', '{{ message.tags }}' === 'error' ? 'error' : 'success');
+        {% endfor %}
+    });
+{% endif %}
+</script>
+{% endblock %}

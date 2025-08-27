@@ -1,0 +1,496 @@
+{% extends 'base/base.html' %}
+{% load static %}
+
+{% block title %}{{ negocio.tipo_negocio.nombre }} - {{ negocio.nombre }}{% endblock %}
+
+<!-- Sin breadcrumb para el POS para una interfaz más limpia -->
+{% block breadcrumbs %}{% endblock %}
+
+{% block sidebar %}
+    {% include 'components/sidebar_pos.html' %}
+{% endblock %}
+
+{% block navbar %}
+    {% include 'components/navbar_pos.html' %}
+{% endblock %}
+
+{% block extra_css %}
+<link rel="stylesheet" href="{% static 'css/pos.css' %}">
+<style>
+    /* Estilos específicos del template - el resto está en pos.css */
+    
+    .product-out-of-stock {
+        opacity: 0.6;
+        border: 2px dashed #dc3545 !important;
+        background-color: #fff2f2 !important;
+        cursor: pointer;
+    }
+    
+    .product-out-of-stock:hover {
+        opacity: 0.8;
+        border-color: #bb2d3b !important;
+        background-color: #ffe6e6 !important;
+    }
+    
+    .product-out-of-stock .product-stock.out {
+        background-color: var(--bs-danger);
+        animation: pulse 2s infinite;
+    }
+    
+    @keyframes pulse {
+        0% { opacity: 1; }
+        50% { opacity: 0.7; }
+        100% { opacity: 1; }
+    }
+    
+    .cambio-container {
+        background-color: #e8f5e8;
+    }
+</style>
+{% endblock %}
+
+{% block content %}
+<!-- Atributo data para JavaScript -->
+<div class="pos-container" data-negocio-id="{{ negocio.id }}">
+    <!-- Panel Izquierdo - Productos -->
+    <div class="pos-left">
+        <!-- Contenedor superior: búsqueda + productos -->
+        <div class="pos-left-top">
+            <!-- Barra de búsqueda -->
+            <div class="pos-search">
+                <div class="input-group">
+                    <span class="input-group-text">
+                        <i class="bi bi-upc-scan upc-scan-icon"></i>
+                    </span>
+                    <input type="text" id="searchInput" class="form-control search-input" 
+                           placeholder="{{ config_tipo.placeholder_busqueda|default:'Buscar productos por nombre o código...' }}" 
+                           autofocus>
+                    <button class="btn btn-pos-search btn-lg" data-action="search">
+                        <i class="bi bi-search"></i> Buscar
+                    </button>
+                </div>
+            </div>
+
+            <!-- Grid de productos -->
+            <div class="products-grid">
+                <div class="d-flex justify-content-between align-items-center mb-2">
+                    <small class="text-muted">
+                        <i class="bi bi-trophy me-1"></i>
+                        Top {{ productos_pos|length }} productos más vendidos{% if productos_pos|length == 30 %} (máx. 30){% endif %}.
+                        <span class="text-info">Use el buscador para encontrar otros productos.</span>
+                    </small>
+                    <small class="text-muted">
+                        <kbd>Ctrl+B</kbd> para buscar rápido
+                    </small>
+                </div>
+                <div class="product-grid-container" id="productsContainer">
+                    {% if productos_pos %}
+                    {% for producto_negocio in productos_pos %}
+                    <div class="product-card{% if producto_negocio.stock_actual == 0 %} product-out-of-stock{% endif %}" 
+                         data-category="{{ producto_negocio.producto_maestro.categoria_maestra.nombre|lower }}" 
+                         data-name="{{ producto_negocio.producto_maestro.nombre_comercial|lower }}" 
+                         data-code="{{ producto_negocio.producto_maestro.codigo_barras|lower }}" 
+                         data-sku="{{ producto_negocio.sku_local|lower }}" 
+                         data-product-id="{{ producto_negocio.id }}"
+                         data-product-name="{{ producto_negocio.producto_maestro.nombre_comercial|escapejs }}"
+                         data-product-price="{{ producto_negocio.precio_venta }}"
+                         data-product-stock="{{ producto_negocio.stock_actual|default:0 }}"
+                         data-product-requires-weight="{{ producto_negocio.producto_maestro.requiere_pesaje|yesno:'true,false' }}"
+                         data-product-unit="{{ producto_negocio.producto_maestro.get_unidad_medida_display }}"
+                         class="product-card product-card-clickable">
+                        <span class="product-stock{% if producto_negocio.stock_actual == 0 %} out{% elif producto_negocio.stock_actual <= 5 %} low{% endif %}">
+                            {% if producto_negocio.producto_maestro.requiere_pesaje %}
+                                {{ producto_negocio.stock_actual|floatformat:2 }}
+                            {% else %}
+                                {{ producto_negocio.stock_actual|floatformat:0 }}
+                            {% endif %}
+                        </span>
+                        <div class="product-image">
+                            <i class="bi bi-box"></i>
+                        </div>
+                        <div class="product-name">{{ producto_negocio.producto_maestro.nombre_comercial }}</div>
+                        <div class="product-price">${{ producto_negocio.precio_venta|floatformat:2 }}</div>
+                    </div>
+                    {% endfor %}
+                    {% else %}
+                    <div class="col-12 text-center mt-4">
+                        <div class="alert alert-info">
+                            <i class="bi bi-info-circle me-2"></i>
+                            <strong>No hay productos configurados</strong><br>
+                            Configure productos desde la gestión de inventario.
+                        </div>
+                    </div>
+                    {% endif %}
+                </div>
+            </div>
+        </div>
+
+        <!-- Categorías rápidas -->
+        <div class="categories-bar">
+            <button class="category-btn active category-filter-btn" data-category="all">
+                <i class="bi bi-grid-3x3-gap me-2"></i>Todos
+            </button>
+            {% for categoria in categorias %}
+            <button class="category-btn category-filter-btn" data-category="{{ categoria.nombre|lower }}">
+                <i class="bi bi-tag me-2"></i>{{ categoria.nombre }}
+            </button>
+            {% empty %}
+            <button class="category-btn category-filter-btn" data-category="general">
+                <i class="bi bi-basket3 me-2"></i>General
+            </button>
+            {% endfor %}
+        </div>
+    </div>
+
+    <!-- Panel Derecho - Carrito -->
+    <div class="pos-right">
+        <!-- Carrito de compras -->
+        <div class="cart-container">
+            <div class="cart-header">
+                <h4 class="cart-title">
+                    <i class="bi bi-cart3 me-2"></i>Venta Actual
+                </h4>
+                <span class="badge bg-primary" id="itemCount">0 artículos</span>
+            </div>
+
+            <div class="cart-items" id="cartItems">
+                <div class="empty-cart" id="emptyCart">
+                    <i class="bi bi-cart-x"></i>
+                    <p>Carrito vacío</p>
+                    <small class="text-muted">Agrega productos para comenzar</small>
+                </div>
+            </div>
+
+            <div class="cart-totals">
+                <div class="total-row">
+                    <span class="total-label">Subtotal:</span>
+                    <span class="total-value" id="subtotal">$0.00</span>
+                </div>
+                <div class="total-row">
+                    <span class="total-label">IVA (16%):</span>
+                    <span class="total-value" id="tax">$0.00</span>
+                </div>
+                <div class="total-row">
+                    <span class="total-label">Descuento:</span>
+                    <span class="total-value" id="discount">$0.00</span>
+                </div>
+            </div>
+        </div>
+
+        <div class="checkout-button-container">
+            <button class="btn-pos btn-pay" data-action="process-payment" title="Ctrl+P" id="payBtn" disabled>
+                <span class="btn-left">
+                    <i class="bi bi-credit-card me-2"></i>COBRAR
+                </span>
+                <span class="btn-center" id="grandTotal">$0.00</span>
+                <span class="btn-right">(Ctrl+P)</span>
+            </button>
+        </div>
+    </div>
+</div>
+{% endblock %}
+
+{% block modals %}
+<!-- Modal para productos a granel -->
+<div class="modal fade" id="bulkProductModal" tabindex="-1" aria-labelledby="bulkProductModalLabel" aria-hidden="true">
+    <div class="modal-dialog modal-dialog-centered">
+        <div class="modal-content">
+            <div class="modal-header bg-primary text-white">
+                <h5 class="modal-title" id="bulkProductModalLabel">
+                    <i class="bi bi-scale me-2"></i>Producto a Granel
+                </h5>
+                <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal" aria-label="Close"></button>
+            </div>
+            <div class="modal-body">
+                <div class="text-center mb-3">
+                    <div class="product-info">
+                        <h6 id="bulkProductName" class="fw-bold text-dark mb-2">Nombre del Producto</h6>
+                        <p class="text-muted mb-0">Precio por <span id="bulkProductUnit">kg</span>: <strong id="bulkProductPrice">$0.00</strong></p>
+                    </div>
+                </div>
+                
+                <div class="weight-input-container">
+                    <label for="productWeight" class="form-label fw-semibold">
+                        <i class="bi bi-speedometer2 me-1"></i>Peso del producto:
+                    </label>
+                    <div class="input-group input-group-lg">
+                        <span class="input-group-text bg-light">
+                            <i class="bi bi-scale text-primary"></i>
+                        </span>
+                        <input type="number" class="form-control form-control-lg text-center fw-bold weight-input" 
+                               id="productWeight" placeholder="0.00" min="0.01" step="0.01">
+                        <span class="input-group-text bg-light fw-semibold" id="weightUnit">kg</span>
+                    </div>
+                    <div class="form-text text-center mt-2">
+                        Ingresa el peso exacto del producto
+                    </div>
+                </div>
+
+                <div class="calculation-preview mt-4 p-3 rounded">
+                    <div class="row text-center">
+                        <div class="col-4">
+                            <div class="text-muted small">Peso</div>
+                            <div class="fw-bold" id="previewWeight">0.00 kg</div>
+                        </div>
+                        <div class="col-4">
+                            <div class="text-muted small">Precio/kg</div>
+                            <div class="fw-bold" id="previewPrice">$0.00</div>
+                        </div>
+                        <div class="col-4">
+                            <div class="text-muted small">Total</div>
+                            <div class="fw-bold text-success" id="previewTotal">$0.00</div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+            <div class="modal-footer">
+                <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">
+                    <i class="bi bi-x-circle me-1"></i>Cancelar
+                </button>
+                <button type="button" class="btn btn-success btn-lg" id="addBulkProduct">
+                    <i class="bi bi-cart-plus me-1"></i>Agregar al Carrito
+                </button>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- Modal para cobro -->
+<div class="modal fade" id="modalCobro" tabindex="-1" aria-hidden="true">
+    <div class="modal-dialog modal-dialog-centered modal-lg">
+        <div class="modal-content">
+            <div class="modal-header bg-success text-white">
+                <h5 class="modal-title">
+                    <i class="bi bi-credit-card me-2"></i>Procesar Venta
+                </h5>
+                <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal" aria-label="Close"></button>
+            </div>
+            <div class="modal-body">
+                <!-- Resumen de la venta -->
+                <div class="row mb-4">
+                    <div class="col-md-6">
+                        <div class="card">
+                            <div class="card-header">
+                                <h6 class="card-title mb-0">
+                                    <i class="bi bi-cart me-2"></i>Resumen de Compra
+                                </h6>
+                            </div>
+                            <div class="card-body">
+                                <div class="d-flex justify-content-between">
+                                    <span>Subtotal:</span>
+                                    <span id="pagoSubtotal">$0.00</span>
+                                </div>
+                                <div class="d-flex justify-content-between">
+                                    <span>Descuento:</span>
+                                    <span id="pagoDescuento">$0.00</span>
+                                </div>
+                                <div class="d-flex justify-content-between">
+                                    <span>IVA (16%):</span>
+                                    <span id="pagoIva">$0.00</span>
+                                </div>
+                                <hr>
+                                <div class="d-flex justify-content-between fs-5 fw-bold text-success">
+                                    <span>TOTAL:</span>
+                                    <span id="pagoTotal">$0.00</span>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                    <div class="col-md-6">
+                        <div class="card">
+                            <div class="card-header">
+                                <h6 class="card-title mb-0">
+                                    <i class="bi bi-calculator me-2"></i>Cálculo de Cambio
+                                </h6>
+                            </div>
+                            <div class="card-body">
+                                <div class="form-group mb-3">
+                                    <label class="form-label">Método de Pago:</label>
+                                    <select class="form-select" id="metodoPago" onchange="PaymentManager.togglePaymentMethod()">
+                                        <option value="efectivo">💵 Efectivo</option>
+                                        <option value="tarjeta_debito">💳 Tarjeta de Débito</option>
+                                        <option value="tarjeta_credito">💳 Tarjeta de Crédito</option>
+                                        <option value="transferencia">📱 Transferencia</option>
+                                    </select>
+                                </div>
+                                <div class="form-group mb-3" id="efectivoContainer">
+                                    <label class="form-label">Dinero Recibido:</label>
+                                    <input type="number" 
+                                           class="form-control form-control-lg" 
+                                           id="dineroRecibido" 
+                                           placeholder="0.00"
+                                           step="0.01"
+                                           min="0"
+                                           data-input="calculate-change"
+                                           autofocus>
+                                </div>
+                                <div class="mt-3 p-3 rounded cambio-container" id="cambioContainer">
+                                    <div class="d-flex justify-content-between fs-5 fw-bold">
+                                        <span>CAMBIO:</span>
+                                        <span id="cambioDisplay">$0.00</span>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+                
+                <!-- Botones de cantidades rápidas -->
+                <div id="botonesRapidos" class="mb-3">
+                    <label class="form-label">Cantidades Rápidas:</label>
+                    <div class="d-flex flex-wrap gap-2">
+                        <button type="button" class="btn btn-outline-success quick-amount-btn" data-amount="20">$20</button>
+                        <button type="button" class="btn btn-outline-success quick-amount-btn" data-amount="50">$50</button>
+                        <button type="button" class="btn btn-outline-success quick-amount-btn" data-amount="100">$100</button>
+                        <button type="button" class="btn btn-outline-success quick-amount-btn" data-amount="200">$200</button>
+                        <button type="button" class="btn btn-outline-success quick-amount-btn" data-amount="500">$500</button>
+                        <button type="button" class="btn btn-outline-primary" data-action="set-exact-amount">💰 Exacto</button>
+                    </div>
+                </div>
+            </div>
+            <div class="modal-footer">
+                <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">
+                    <i class="bi bi-x-circle me-2"></i>Cancelar
+                </button>
+                <button type="button" class="btn btn-success btn-lg" id="btnCompletarVenta" 
+                        data-action="complete-payment" disabled>
+                    <i class="bi bi-check-circle me-2"></i>Completar Venta (Enter)
+                </button>
+            </div>
+        </div>
+    </div>
+</div>
+
+{% endblock %}
+
+{% block extra_js %}
+<!-- SweetAlert2 para notificaciones -->
+<script src="https://cdn.jsdelivr.net/npm/sweetalert2@11"></script>
+
+<!-- Archivos JavaScript modulares del POS -->
+<script src="{% static 'js/pos/utils.js' %}"></script>
+<script src="{% static 'js/pos/cart.js' %}"></script>
+<script src="{% static 'js/pos/products.js' %}"></script>
+<script src="{% static 'js/pos/payment.js' %}"></script>
+<script src="{% static 'js/pos/emergency.js' %}"></script>
+<!-- Override del EmergencySaleManager -->
+<script src="{% static 'js/pos/emergency-fix.js' %}"></script>
+<!-- Aplicar correcciones ANTES del main.js -->
+<script src="{% static 'js/pos/fix-stock.js' %}"></script>
+<script src="{% static 'js/pos/main.js' %}"></script>
+<script src="{% static 'js/pos/fix-events.js' %}"></script>
+<script src="{% static 'js/pos/fix-critical.js' %}"></script>
+<!-- <script src="{% static 'js/pos/backdrop-fix-final.js' %}"></script> -->
+
+<script>
+// 🌟 FUNCIONES GLOBALES SIMPLIFICADAS
+// Ya no necesitamos funciones complejas para popups, solo navegación directa
+
+// Función de emergencia para limpiar el carrito (datos corruptos)
+function limpiarCarritoCompletamente() {
+    if (confirm('¿Estás seguro de que quieres limpiar completamente el carrito y los datos guardados?')) {
+        try {
+            // Limpiar carrito en memoria
+            if (typeof CartManager !== 'undefined') {
+                CartManager.clear();
+            }
+            // Forzar limpieza de localStorage
+            localStorage.removeItem('posCart');
+            // Limpiar cualquier dato corrupto
+            Object.keys(localStorage).forEach(key => {
+                if (key.startsWith('pos') || key.includes('cart')) {
+                    localStorage.removeItem(key);
+                }
+            });
+            alert('Carrito limpiado completamente. La página se recargará.');
+            window.location.reload();
+        } catch (error) {
+            alert('Error al limpiar el carrito. Recarga la página manualmente.');
+        }
+    }
+}
+
+// Función para cargar el contador de alertas
+function cargarContadorAlertas() {
+    fetch("{% url 'ventas:contador_alertas_ajax' negocio.id %}")
+        .then(response => response.json())
+        .then(data => {
+            if (data.success) {
+                const totalAlertas = data.total;
+                const contadorElement = document.getElementById('contadorAlertasNav');
+                
+                if (contadorElement) {
+                    contadorElement.textContent = totalAlertas;
+                    
+                    // Cambiar color del badge según el número de alertas
+                    contadorElement.className = contadorElement.className.replace(/bg-(danger|warning|success)/, '');
+                    if (data.agotados > 0) {
+                        // Si hay productos agotados, mostrar en rojo
+                        contadorElement.classList.add('bg-danger');
+                    } else if (totalAlertas > 0) {
+                        // Si solo hay stock bajo, mostrar en amarillo
+                        contadorElement.classList.add('bg-warning');
+                    } else {
+                        contadorElement.classList.add('bg-success');
+                    }
+                    
+                    // Ocultar el badge si no hay alertas
+                    if (totalAlertas === 0) {
+                        contadorElement.style.display = 'none';
+                    } else {
+                        contadorElement.style.display = '';
+                    }
+                    
+                    // Actualizar tooltip con información detallada
+                    const alertButton = contadorElement.closest('button');
+                    if (alertButton) {
+                        let tooltipText = 'Alertas de Stock';
+                        if (totalAlertas > 0) {
+                            const detalles = [];
+                            if (data.agotados > 0) {
+                                detalles.push(`${data.agotados} agotados`);
+                            }
+                            if (data.stock_bajo > 0) {
+                                detalles.push(`${data.stock_bajo} stock bajo`);
+                            }
+                            tooltipText = `Alertas: ${detalles.join(', ')}`;
+                        }
+                        alertButton.setAttribute('title', tooltipText);
+                        alertButton.setAttribute('data-bs-original-title', tooltipText);
+                    }
+                }
+            } else {
+                throw new Error(data.message || 'Error al cargar alertas');
+            }
+        })
+        .catch(error => {
+            // Error silenciado por seguridad
+            const contadorElement = document.getElementById('contadorAlertasNav');
+            if (contadorElement) {
+                contadorElement.textContent = '!';
+                contadorElement.className = contadorElement.className.replace(/bg-(danger|warning|success)/, 'bg-secondary');
+                contadorElement.style.display = '';
+            }
+        });
+}
+
+// Ya no necesitamos configurar event listeners para popups
+// El enlace <a> maneja la navegación directamente
+
+// Cargar el contador al iniciar la página
+document.addEventListener('DOMContentLoaded', function() {
+    // POS cargado (log removido por seguridad)
+    
+    // Solo necesitamos cargar el contador, la navegación la maneja el <a href>
+    cargarContadorAlertas();
+    
+    // Actualizar cada 5 minutos
+    setInterval(cargarContadorAlertas, 5 * 60 * 1000);
+});
+
+// También actualizar después de cada venta
+document.addEventListener('ventaProcesada', function() {
+    setTimeout(cargarContadorAlertas, 1000);
+});
+</script>
+{% endblock %}

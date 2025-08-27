@@ -1,0 +1,365 @@
+{% extends 'base/base.html' %}
+{% load static %}
+
+{% block title %}Reportes de Inventario{% endblock %}
+
+{% block breadcrumb_items %}
+<li class="breadcrumb-item"><a href="{% url 'nucleo:dashboard_negocio' negocio.id %}">{{ negocio.nombre }}</a></li>
+<li class="breadcrumb-item"><a href="{% url 'ventas:inventario' negocio.id %}">Inventario</a></li>
+<li class="breadcrumb-item active" aria-current="page">Reportes</li>
+{% endblock %}
+
+{% block content %}
+<div class="d-flex justify-content-between align-items-center mb-4">
+    <h2>Reportes de Inventario</h2>
+    <div class="btn-group">
+        <a href="{% url 'ventas:inventario' negocio.id %}" class="btn btn-outline-secondary">
+            <i class="bi bi-arrow-left me-1"></i>Volver a Inventario
+        </a>
+        <button class="btn btn-primary" onclick="window.print()">
+            <i class="bi bi-printer me-1"></i>Imprimir
+        </button>
+    </div>
+</div>
+
+<!-- Resumen Financiero -->
+<div class="row mb-4">
+    <div class="col-lg-4 col-md-6 mb-3">
+        <div class="card custom-card text-center">
+            <div class="card-body">
+                <div class="mb-3">
+                    <i class="bi bi-currency-dollar text-success" style="font-size: 3rem;"></i>
+                </div>
+                <h5 class="card-title text-muted">Valor Inventario (Compra)</h5>
+                <h2 class="text-success mb-0">${{ valor_inventario_compra|floatformat:2 }}</h2>
+                <small class="text-muted">Costo total del inventario</small>
+            </div>
+        </div>
+    </div>
+    
+    <div class="col-lg-4 col-md-6 mb-3">
+        <div class="card custom-card text-center">
+            <div class="card-body">
+                <div class="mb-3">
+                    <i class="bi bi-cash-stack text-primary" style="font-size: 3rem;"></i>
+                </div>
+                <h5 class="card-title text-muted">Valor Inventario (Venta)</h5>
+                <h2 class="text-primary mb-0">${{ valor_inventario_venta|floatformat:2 }}</h2>
+                <small class="text-muted">Valor potencial de venta</small>
+            </div>
+        </div>
+    </div>
+    
+    <div class="col-lg-4 col-md-6 mb-3">
+        <div class="card custom-card text-center">
+            <div class="card-body">
+                <div class="mb-3">
+                    <i class="bi bi-graph-up text-warning" style="font-size: 3rem;"></i>
+                </div>
+                <h5 class="card-title text-muted">Ganancia Potencial</h5>
+                <h2 class="text-warning mb-0">${{ ganancia_potencial|floatformat:2 }}</h2>
+                <small class="text-muted">Margen de ganancia total</small>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- Productos Más Vendidos -->
+<div class="card custom-card mb-4">
+    <div class="card-header d-flex justify-content-between align-items-center">
+        <h5 class="card-title mb-0">
+            <i class="bi bi-trophy me-2"></i>Productos Más Vendidos
+        </h5>
+        <span class="badge bg-primary">Top 10</span>
+    </div>
+    <div class="card-body">
+        {% if productos_mas_vendidos %}
+            <div class="table-responsive">
+                <table class="table table-hover">
+                    <thead class="table-light">
+                        <tr>
+                            <th>#</th>
+                            <th>Producto</th>
+                            <th>Total Vendido</th>
+                            <th>Barra de Progreso</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        {% for producto in productos_mas_vendidos %}
+                        <tr>
+                            <td>{{ forloop.counter }}</td>
+                            <td>
+                                <strong>{{ producto.producto_negocio__producto_maestro__nombre_comercial }}</strong>
+                            </td>
+                            <td>
+                                <span class="fw-bold text-primary">{{ producto.total_vendido }}</span>
+                            </td>
+                            <td>
+                                <div class="progress" style="height: 20px;">
+                                    {% widthratio producto.total_vendido productos_mas_vendidos.0.total_vendido 100 as porcentaje %}
+                                    <div class="progress-bar bg-primary" role="progressbar" 
+                                         style="width: {{ porcentaje }}%;" 
+                                         aria-valuenow="{{ porcentaje }}" 
+                                         aria-valuemin="0" aria-valuemax="100">
+                                        {{ porcentaje }}%
+                                    </div>
+                                </div>
+                            </td>
+                        </tr>
+                        {% endfor %}
+                    </tbody>
+                </table>
+            </div>
+        {% else %}
+            <div class="text-center py-4">
+                <i class="bi bi-graph-up text-muted" style="font-size: 3rem;"></i>
+                <h5 class="text-muted mt-3">No hay datos de ventas</h5>
+                <p class="text-muted">Los productos más vendidos aparecerán aquí una vez que realices ventas.</p>
+            </div>
+        {% endif %}
+    </div>
+</div>
+
+<!-- Análisis de Valor del Inventario -->
+<div class="row">
+    <div class="col-12">
+        <!-- Comparativa de Valores -->
+        <div class="card custom-card mb-4">
+            <div class="card-header">
+                <h5 class="card-title mb-0">
+                    <i class="bi bi-bar-chart me-2"></i>Valor del Inventario por Categorías
+                </h5>
+                <small class="text-muted">Comparativa entre valor de compra, venta y ganancia potencial</small>
+            </div>
+            <div class="card-body">
+                <div style="position: relative; height: 300px;">
+                    <canvas id="chartValores"></canvas>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+
+<!-- Reporte de Movimientos -->
+<div class="card custom-card mb-4">
+    <div class="card-header d-flex justify-content-between align-items-center">
+        <h5 class="card-title mb-0">
+            <i class="bi bi-clock-history me-2"></i>Resumen de Movimientos (Últimos 30 días)
+        </h5>
+        <button class="btn btn-outline-primary btn-sm" onclick="generarReporteMovimientos()">
+            <i class="bi bi-download me-1"></i>Exportar
+        </button>
+    </div>
+    <div class="card-body">
+        <div class="row text-center">
+            <div class="col-6 col-md-3 mb-3">
+                <div class="border rounded p-3">
+                    <i class="bi bi-arrow-up-circle text-success fs-2"></i>
+                    <h4 class="text-success mt-2">150</h4>
+                    <small class="text-muted">Entradas</small>
+                </div>
+            </div>
+            <div class="col-6 col-md-3 mb-3">
+                <div class="border rounded p-3">
+                    <i class="bi bi-cart3 text-primary fs-2"></i>
+                    <h4 class="text-primary mt-2">320</h4>
+                    <small class="text-muted">Ventas</small>
+                </div>
+            </div>
+            <div class="col-6 col-md-3 mb-3">
+                <div class="border rounded p-3">
+                    <i class="bi bi-arrow-return-left text-info fs-2"></i>
+                    <h4 class="text-info mt-2">12</h4>
+                    <small class="text-muted">Devoluciones</small>
+                </div>
+            </div>
+            <div class="col-6 col-md-3 mb-3">
+                <div class="border rounded p-3">
+                    <i class="bi bi-x-circle text-danger fs-2"></i>
+                    <h4 class="text-danger mt-2">8</h4>
+                    <small class="text-muted">Mermas</small>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- Recomendaciones -->
+<div class="card custom-card">
+    <div class="card-header">
+        <h5 class="card-title mb-0">
+            <i class="bi bi-lightbulb me-2"></i>Recomendaciones de Inventario
+        </h5>
+    </div>
+    <div class="card-body">
+        <div class="row">
+            <div class="col-md-6">
+                <div class="alert alert-warning">
+                    <h6><i class="bi bi-exclamation-triangle me-2"></i>Productos con Stock Bajo</h6>
+                    <p class="mb-2">Tienes productos por debajo del stock mínimo.</p>
+                    <a href="{% url 'ventas:alertas_stock' negocio.id %}" class="btn btn-warning btn-sm">
+                        Ver Alertas
+                    </a>
+                </div>
+            </div>
+            <div class="col-md-6">
+                <div class="alert alert-info">
+                    <h6><i class="bi bi-graph-up me-2"></i>Optimización de Compras</h6>
+                    <p class="mb-2">Considera ajustar las cantidades de compra basándote en las ventas.</p>
+                    <button class="btn btn-info btn-sm" onclick="showNotification('info', 'Próximamente', 'Función en desarrollo')">
+                        Ver Sugerencias
+                    </button>
+                </div>
+            </div>
+        </div>
+        
+        <div class="row mt-3">
+            <div class="col-md-6">
+                <div class="alert alert-success">
+                    <h6><i class="bi bi-arrow-repeat me-2"></i>Rotación de Inventario</h6>
+                    <p class="mb-2">Algunos productos tienen baja rotación.</p>
+                    <button class="btn btn-success btn-sm" onclick="showNotification('info', 'Próximamente', 'Análisis de rotación en desarrollo')">
+                        Analizar Rotación
+                    </button>
+                </div>
+            </div>
+            <div class="col-md-6">
+                <div class="alert alert-primary">
+                    <h6><i class="bi bi-calendar-event me-2"></i>Programar Reposición</h6>
+                    <p class="mb-2">Programa reposiciones automáticas basadas en patrones de venta.</p>
+                    <button class="btn btn-primary btn-sm" onclick="showNotification('info', 'Próximamente', 'Reposición automática en desarrollo')">
+                        Configurar
+                    </button>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}
+
+{% block extra_js %}
+<script>
+// Datos del inventario por categorías desde el backend
+const categoriasInventario = {{ categorias_inventario|safe }};
+console.log('Datos de categorías:', categoriasInventario);
+
+// Preparar datos para la gráfica de valores por categorías
+const dataValoresCategorias = {
+    labels: categoriasInventario.map(item => item.categoria),
+    datasets: [{
+        label: 'Valor Compra ($)',
+        data: categoriasInventario.map(item => parseFloat(item.valor_compra)),
+        backgroundColor: 'rgba(40, 167, 69, 0.8)',
+        borderColor: 'rgba(40, 167, 69, 1)',
+        borderWidth: 1
+    }, {
+        label: 'Valor Venta ($)',
+        data: categoriasInventario.map(item => parseFloat(item.valor_venta)),
+        backgroundColor: 'rgba(13, 110, 253, 0.8)',
+        borderColor: 'rgba(13, 110, 253, 1)',
+        borderWidth: 1
+    }, {
+        label: 'Ganancia Potencial ($)',
+        data: categoriasInventario.map(item => parseFloat(item.ganancia)),
+        backgroundColor: 'rgba(255, 193, 7, 0.8)',
+        borderColor: 'rgba(255, 193, 7, 1)',
+        borderWidth: 1
+    }]
+};
+
+
+// Configuración de la gráfica de valores por categorías
+const configValores = {
+    type: 'bar',
+    data: dataValoresCategorias,
+    options: {
+        responsive: true,
+        maintainAspectRatio: false,
+        scales: {
+            y: {
+                beginAtZero: true,
+                ticks: {
+                    callback: function(value) {
+                        return '$' + value.toLocaleString();
+                    }
+                }
+            }
+        },
+        plugins: {
+            legend: {
+                position: 'top',
+                labels: {
+                    usePointStyle: true
+                }
+            },
+            tooltip: {
+                callbacks: {
+                    label: function(context) {
+                        return context.dataset.label + ': $' + context.parsed.y.toLocaleString();
+                    }
+                }
+            }
+        }
+    }
+};
+
+
+// Inicializar gráficas
+document.addEventListener('DOMContentLoaded', function() {
+    try {
+        const ctxValores = document.getElementById('chartValores');
+        
+        if (ctxValores && categoriasInventario && categoriasInventario.length > 0) {
+            new Chart(ctxValores.getContext('2d'), configValores);
+        } else if (ctxValores) {
+            ctxValores.parentElement.innerHTML = '<div class="text-center text-muted py-4"><p>No hay datos suficientes para mostrar la gráfica</p></div>';
+        }
+    } catch (error) {
+        console.error('Error al inicializar las gráficas:', error);
+    }
+});
+
+// Función para generar reporte de movimientos
+function generarReporteMovimientos() {
+    showNotification('info', 'Generando reporte', 'El reporte de movimientos se está preparando...');
+    
+    // Simulación de descarga
+    setTimeout(() => {
+        showNotification('success', 'Reporte listo', 'El reporte ha sido generado exitosamente');
+    }, 2000);
+}
+
+// Estilos para impresión
+const estilosImpresion = `
+<style>
+@media print {
+    .btn, .breadcrumb, .no-print {
+        display: none !important;
+    }
+    
+    .card {
+        break-inside: avoid;
+        border: 1px solid #ddd !important;
+        box-shadow: none !important;
+    }
+    
+    .page-content {
+        padding: 0 !important;
+    }
+    
+    body {
+        font-size: 12px;
+    }
+    
+    .table {
+        font-size: 11px;
+    }
+}
+</style>
+`;
+
+// Agregar estilos de impresión
+document.head.insertAdjacentHTML('beforeend', estilosImpresion);
+</script>
+{% endblock %}

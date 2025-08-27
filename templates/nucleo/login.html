@@ -1,0 +1,325 @@
+{% extends 'base/base_auth.html' %}
+{% load static %}
+
+{% block title %}Iniciar Sesión - Sistema POS{% endblock %}
+
+{% block extra_css %}
+<style>
+    body {
+        background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+        min-height: 100vh;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        padding: 20px;
+        margin: 0;
+    }
+    
+    .login-container {
+        max-width: 450px;
+        width: 100%;
+        margin: 0 auto;
+    }
+    
+    /* Responsive adjustments */
+    @media (max-width: 576px) {
+        body {
+            padding: 10px;
+        }
+        
+        .login-container {
+            max-width: 100%;
+        }
+        
+        .login-card {
+            border-radius: 10px;
+        }
+    }
+    
+    .login-card {
+        border-radius: 15px;
+        box-shadow: 0 10px 40px rgba(0,0,0,0.1);
+        overflow: hidden;
+    }
+    
+    .login-header {
+        background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+        color: white;
+        padding: 2rem;
+        text-align: center;
+    }
+    
+    .form-control:focus {
+        border-color: #667eea;
+        box-shadow: 0 0 0 0.2rem rgba(102, 126, 234, 0.25);
+    }
+    
+    .btn-login {
+        background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+        border: none;
+        padding: 12px;
+        font-weight: 600;
+        transition: transform 0.3s;
+    }
+    
+    .btn-login:hover {
+        transform: translateY(-2px);
+        box-shadow: 0 5px 15px rgba(102, 126, 234, 0.4);
+    }
+    
+    .divider {
+        text-align: center;
+        margin: 1.5rem 0;
+        position: relative;
+    }
+    
+    .divider::before {
+        content: '';
+        position: absolute;
+        top: 50%;
+        left: 0;
+        right: 0;
+        height: 1px;
+        background: #dee2e6;
+    }
+    
+    .divider span {
+        background: white;
+        padding: 0 1rem;
+        position: relative;
+        color: #6c757d;
+    }
+</style>
+{% endblock %}
+
+{% block content %}
+<div class="login-container">
+    <!-- Logo y título -->
+    <div class="text-center mb-4">
+        <a href="{% url 'nucleo:landing' %}" class="text-white text-decoration-none">
+            <i class="bi bi-shop display-4"></i>
+            <h3 class="mt-2">Sistema POS</h3>
+        </a>
+    </div>
+        
+        <!-- Card de login -->
+        <div class="card login-card">
+            <div class="login-header">
+                <h4 class="mb-0">
+                    <i class="bi bi-box-arrow-in-right me-2"></i>
+                    Iniciar Sesión
+                </h4>
+            </div>
+            
+            <div class="card-body p-4">
+                <!-- Mensajes -->
+                {% if messages %}
+                    {% for message in messages %}
+                        <div class="alert alert-{{ message.tags|default:'info' }} alert-dismissible fade show" role="alert">
+                            {{ message }}
+                            <button type="button" class="btn-close" data-bs-dismiss="alert"></button>
+                        </div>
+                    {% endfor %}
+                {% endif %}
+                
+                
+                <!-- Formulario de login -->
+                <form method="post" action="{% url 'nucleo:login' %}">
+                    {% csrf_token %}
+                    
+                    <!-- Campo Email -->
+                    <div class="mb-3">
+                        <label for="email" class="form-label">
+                            <i class="bi bi-envelope me-1"></i>
+                            Correo Electrónico
+                        </label>
+                        <input type="email" 
+                               class="form-control form-control-lg" 
+                               id="email" 
+                               name="email" 
+                               placeholder="tu@correo.com"
+                               required 
+                               autofocus>
+                    </div>
+                    
+                    <!-- Campo Password -->
+                    <div class="mb-3">
+                        <label for="password" class="form-label">
+                            <i class="bi bi-lock me-1"></i>
+                            Contraseña
+                        </label>
+                        <input type="password" 
+                               class="form-control form-control-lg" 
+                               id="password" 
+                               name="password" 
+                               placeholder="••••••••"
+                               required>
+                    </div>
+                    
+                    <!-- Recordar sesión -->
+                    <div class="form-check mb-3">
+                        <input class="form-check-input" 
+                               type="checkbox" 
+                               id="remember" 
+                               name="remember">
+                        <label class="form-check-label" for="remember">
+                            Mantener sesión iniciada
+                        </label>
+                    </div>
+                    
+                    <!-- Botón de login -->
+                    <button type="submit" class="btn btn-primary btn-login w-100 btn-lg">
+                        <i class="bi bi-box-arrow-in-right me-2"></i>
+                        Iniciar Sesión
+                    </button>
+                </form>
+                
+                <!-- Divider -->
+                <div class="divider">
+                    <span>o</span>
+                </div>
+                
+                <!-- Login como usuario operativo -->
+                <div class="text-center mb-3">
+                    <p class="text-muted mb-2">¿Eres empleado? Ingresa con tu usuario operativo</p>
+                    <button type="button" 
+                            class="btn btn-outline-secondary w-100" 
+                            data-bs-toggle="modal" 
+                            data-bs-target="#loginOperativoModal">
+                        <i class="bi bi-person-badge me-2"></i>
+                        Acceso Operativo (Empleados)
+                    </button>
+                </div>
+                
+                <!-- Enlaces adicionales -->
+                <div class="text-center">
+                    <p class="mb-2">
+                        <a href="#" class="text-decoration-none">
+                            ¿Olvidaste tu contraseña?
+                        </a>
+                    </p>
+                    <p>
+                        ¿No tienes cuenta? 
+                        <a href="{% url 'nucleo:registro_cliente' %}" class="fw-bold text-decoration-none">
+                            Regístrate gratis
+                        </a>
+                    </p>
+                </div>
+            </div>
+        </div>
+        
+    <!-- Footer links -->
+    <div class="text-center mt-4">
+        <a href="{% url 'nucleo:landing' %}" class="text-white text-decoration-none">
+            <i class="bi bi-arrow-left me-1"></i>
+            Volver al inicio
+        </a>
+    </div>
+</div>
+
+<!-- Modal para Login Operativo -->
+<div class="modal fade" id="loginOperativoModal" tabindex="-1">
+    <div class="modal-dialog">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h5 class="modal-title">
+                    <i class="bi bi-person-badge me-2"></i>
+                    Acceso Operativo
+                </h5>
+                <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+            </div>
+            <form method="post" action="{% url 'nucleo:login' %}">
+                {% csrf_token %}
+                <input type="hidden" name="tipo_login" value="operativo">
+                
+                <div class="modal-body">
+                    <div class="alert alert-info">
+                        <i class="bi bi-info-circle me-1"></i>
+                        Este acceso es exclusivo para empleados con usuario operativo asignado por el administrador.
+                    </div>
+                    
+                    <!-- Campo Usuario -->
+                    <div class="mb-3">
+                        <label for="username_operativo" class="form-label">
+                            <i class="bi bi-person me-1"></i>
+                            Usuario Operativo
+                        </label>
+                        <input type="text" 
+                               class="form-control" 
+                               id="username_operativo" 
+                               name="username"
+                               placeholder="cajero_tienda1"
+                               required>
+                        <small class="text-muted">
+                            Ejemplo: cajero_tienda1, encargado_inventario
+                        </small>
+                    </div>
+                    
+                    <!-- Campo Password -->
+                    <div class="mb-3">
+                        <label for="password_operativo" class="form-label">
+                            <i class="bi bi-key me-1"></i>
+                            Contraseña
+                        </label>
+                        <input type="password" 
+                               class="form-control" 
+                               id="password_operativo" 
+                               name="password"
+                               required>
+                    </div>
+                    
+                    <!-- Código de Negocio (opcional) -->
+                    <div class="mb-3">
+                        <label for="codigo_negocio" class="form-label">
+                            <i class="bi bi-shop me-1"></i>
+                            Código del Negocio (opcional)
+                        </label>
+                        <input type="text" 
+                               class="form-control" 
+                               id="codigo_negocio" 
+                               name="codigo_negocio"
+                               placeholder="ABC123">
+                        <small class="text-muted">
+                            Si tu administrador te proporcionó un código de negocio
+                        </small>
+                    </div>
+                </div>
+                
+                <div class="modal-footer">
+                    <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">
+                        Cancelar
+                    </button>
+                    <button type="submit" class="btn btn-primary">
+                        <i class="bi bi-box-arrow-in-right me-1"></i>
+                        Ingresar
+                    </button>
+                </div>
+            </form>
+        </div>
+    </div>
+</div>
+{% endblock %}
+
+{% block extra_js %}
+<script>
+    // Auto-cerrar alertas después de 3 segundos
+    setTimeout(function() {
+        const alerts = document.querySelectorAll('.alert:not(.alert-danger)'); // No auto-cerrar errores
+        alerts.forEach(function(alert) {
+            const bsAlert = new bootstrap.Alert(alert);
+            bsAlert.close();
+        });
+    }, 3000);
+    
+    // Validación del formulario
+    document.querySelector('form').addEventListener('submit', function(e) {
+        const email = document.getElementById('email').value;
+        const password = document.getElementById('password').value;
+        
+        if (!email || !password) {
+            e.preventDefault();
+            alert('Por favor completa todos los campos');
+        }
+    });
+</script>
+{% endblock %}

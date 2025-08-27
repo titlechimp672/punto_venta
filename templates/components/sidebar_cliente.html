@@ -1,0 +1,256 @@
+{% load static %}
+<!-- CSS del Sidebar Cliente -->
+<link rel="stylesheet" href="{% static 'css/sidebar_cliente.css' %}">
+
+<!-- Sidebar específico para clientes SaaS -->
+<aside class="sidebar sidebar-loading" id="sidebar">
+    <!-- Logo y Encabezado -->
+    <div class="sidebar-header">
+        <div class="spacer"></div>
+        <button class="btn-toggle-sidebar" data-action="toggle-sidebar" data-bs-toggle="tooltip" data-bs-placement="right" title="Contraer/Expandir menú">
+            <i class="bi bi-list"></i>
+        </button>
+    </div>
+    
+    <!-- Información del Cliente -->
+    <div class="user-info">
+        <div class="user-avatar">
+            <i class="bi bi-person-circle"></i>
+        </div>
+        <div class="user-details">
+            <span class="user-name">{{ user.email|default:user.username }}</span>
+            <span class="user-role">Cliente</span>
+        </div>
+    </div>
+    
+    <!-- Menú de Navegación -->
+    <nav class="sidebar-nav">
+        <ul class="nav-list">
+            <!-- Panel de Control -->
+            <li class="nav-item {% if request.resolver_match.url_name == 'dashboard_cliente' %}active{% endif %}">
+                <a href="{% url 'nucleo:dashboard_cliente' %}" class="nav-link" data-bs-toggle="tooltip" data-bs-placement="right" title="Panel de Control">
+                    <i class="bi bi-speedometer2"></i>
+                    <span class="nav-text">Panel de Control</span>
+                </a>
+            </li>
+            
+            <!-- Mis Negocios -->
+            <li class="nav-item has-submenu {% if request.resolver_match.url_name in 'crear_negocio,configurar_negocio,dashboard_negocio' %}active{% endif %}">
+                <a href="#" class="nav-link" data-bs-toggle="collapse" data-bs-target="#negocios-menu" 
+                   data-tooltip="Mis Negocios"
+                   {% if request.resolver_match.url_name in 'crear_negocio,configurar_negocio,dashboard_negocio' %}aria-expanded="true"{% endif %}>
+                    <i class="bi bi-buildings"></i>
+                    <span class="nav-text">Mis Negocios ({{ cliente.negocios.count|default:0 }})</span>
+                    <i class="bi bi-chevron-down submenu-arrow"></i>
+                </a>
+                <ul class="submenu collapse {% if request.resolver_match.url_name in 'crear_negocio,configurar_negocio,dashboard_negocio' %}show{% endif %}" id="negocios-menu">
+                    {% for negocio in cliente.negocios.all %}
+                    <li>
+                        <a href="{% url 'nucleo:dashboard_negocio' negocio.id %}" 
+                           {% if request.resolver_match.kwargs.negocio_id == negocio.id|stringformat:"s" %}class="active"{% endif %}>
+                            {% if negocio.tipo_negocio.codigo == 'abarrotes' %}
+                                <i class="bi bi-basket"></i>
+                            {% elif negocio.tipo_negocio.codigo == 'ferreteria' %}
+                                <i class="bi bi-tools"></i>
+                            {% elif negocio.tipo_negocio.codigo == 'farmacia' %}
+                                <i class="bi bi-capsule"></i>
+                            {% elif negocio.tipo_negocio.codigo == 'papeleria' %}
+                                <i class="bi bi-journal"></i>
+                            {% elif negocio.tipo_negocio.codigo == 'carniceria' %}
+                                <i class="bi bi-shop"></i>
+                            {% elif negocio.tipo_negocio.codigo == 'panaderia' %}
+                                <i class="bi bi-bread-slice"></i>
+                            {% else %}
+                                <i class="bi bi-shop"></i>
+                            {% endif %}
+                            {{ negocio.nombre|truncatechars:20 }}
+                        </a>
+                    </li>
+                    {% empty %}
+                    <li class="empty-state">
+                        <div class="text-center text-muted py-2">
+                            <i class="bi bi-shop"></i>
+                            <p class="mb-0 small">No hay negocios</p>
+                            <button type="button" class="btn btn-outline-light btn-xs mt-1" data-bs-toggle="modal" data-bs-target="#crearNegocioModal">
+                                <i class="bi bi-plus"></i> Crear uno
+                            </button>
+                        </div>
+                    </li>
+                    {% endfor %}
+                </ul>
+            </li>
+            
+            <!-- Plan y Facturación -->
+            <li class="nav-item has-submenu {% if request.resolver_match.url_name in 'seleccion_plan,facturacion,historial_pagos' %}active{% endif %}">
+                <a href="#" class="nav-link" data-bs-toggle="collapse" data-bs-target="#plan-menu"
+                   data-tooltip="Plan y Facturación"
+                   {% if request.resolver_match.url_name in 'seleccion_plan,facturacion,historial_pagos' %}aria-expanded="true"{% endif %}>
+                    <i class="bi bi-credit-card"></i>
+                    <span class="nav-text">Plan y Facturación</span>
+                    <i class="bi bi-chevron-down submenu-arrow"></i>
+                </a>
+                <ul class="submenu collapse {% if request.resolver_match.url_name in 'seleccion_plan,facturacion,historial_pagos' %}show{% endif %}" id="plan-menu">
+                    <li><a href="#">
+                        <i class="bi bi-award"></i> Mi Plan Actual
+                    </a></li>
+                    <li><a href="#">
+                        <i class="bi bi-arrow-up-circle"></i> Actualizar Plan
+                    </a></li>
+                    <li><a href="#">
+                        <i class="bi bi-receipt"></i> Historial de Pagos
+                    </a></li>
+                </ul>
+            </li>
+            
+            <!-- Soporte -->
+            <li class="nav-item">
+                <a href="#" class="nav-link" data-bs-toggle="tooltip" data-bs-placement="right" title="Soporte 24/7">
+                    <i class="bi bi-headset"></i>
+                    <span class="nav-text">Soporte</span>
+                    <span class="badge bg-info">24/7</span>
+                </a>
+            </li>
+            
+            <!-- Configuración -->
+            <li class="nav-item has-submenu {% if request.resolver_match.url_name in 'perfil_cliente,seguridad_cliente,notificaciones_cliente' %}active{% endif %}">
+                <a href="#" class="nav-link" data-bs-toggle="collapse" data-bs-target="#config-cliente-menu"
+                   data-tooltip="Configuración"
+                   {% if request.resolver_match.url_name in 'perfil_cliente,seguridad_cliente,notificaciones_cliente' %}aria-expanded="true"{% endif %}>
+                    <i class="bi bi-gear"></i>
+                    <span class="nav-text">Configuración</span>
+                    <i class="bi bi-chevron-down submenu-arrow"></i>
+                </a>
+                <ul class="submenu collapse {% if request.resolver_match.url_name in 'perfil_cliente,seguridad_cliente,notificaciones_cliente' %}show{% endif %}" id="config-cliente-menu">
+                    <li><a href="{% url 'nucleo:perfil_cliente' %}">
+                        <i class="bi bi-person"></i> Mi Perfil
+                    </a></li>
+                    <li><a href="#">
+                        <i class="bi bi-shield-check"></i> Seguridad
+                    </a></li>
+                    <li><a href="#">
+                        <i class="bi bi-bell"></i> Notificaciones
+                    </a></li>
+                </ul>
+            </li>
+        </ul>
+    </nav>
+    
+    <!-- Footer del Sidebar -->
+    <div class="sidebar-footer">
+        <a href="#" class="footer-link" data-bs-toggle="tooltip" data-bs-placement="right" title="Ayuda">
+            <i class="bi bi-question-circle"></i>
+        </a>
+        <a href="#" class="footer-link" data-bs-toggle="tooltip" data-bs-placement="right" title="Documentación">
+            <i class="bi bi-book"></i>
+        </a>
+        {% if user.is_superuser %}
+        <a href="#" class="footer-link" data-bs-toggle="tooltip" data-bs-placement="right" title="Admin">
+            <i class="bi bi-shield-check"></i>
+        </a>
+        {% endif %}
+        <a href="{% url 'nucleo:logout' %}" class="footer-link text-danger" data-bs-toggle="tooltip" data-bs-placement="right" title="Cerrar Sesión">
+            <i class="bi bi-box-arrow-right"></i>
+        </a>
+    </div>
+</aside>
+
+<script>
+// Mantener estado de todos los menús del sidebar
+document.addEventListener('DOMContentLoaded', function() {
+    // Configuración de menús
+    const menuConfigs = [
+        {
+            id: 'negocios-menu',
+            selector: '[data-bs-target="#negocios-menu"]',
+            storageKey: 'negociosMenuOpen',
+            relatedPages: ['/negocio/', 'crear-negocio', 'configurar']
+        },
+        {
+            id: 'plan-menu',
+            selector: '[data-bs-target="#plan-menu"]',
+            storageKey: 'planMenuOpen',
+            relatedPages: ['seleccion-plan', 'facturacion', 'historial-pagos']
+        },
+        {
+            id: 'config-cliente-menu',
+            selector: '[data-bs-target="#config-cliente-menu"]',
+            storageKey: 'configMenuOpen',
+            relatedPages: ['perfil', 'seguridad', 'notificaciones']
+        }
+    ];
+    
+    menuConfigs.forEach(config => {
+        const menu = document.getElementById(config.id);
+        const toggle = document.querySelector(config.selector);
+        
+        if (!menu || !toggle) return;
+        
+        // Verificar si estamos en una página relacionada con este menú
+        const isRelatedPage = config.relatedPages.some(page => 
+            window.location.pathname.includes(page)
+        );
+        
+        // Si estamos en una página relacionada, mantener el menú abierto
+        if (isRelatedPage) {
+            menu.classList.add('show');
+            toggle.setAttribute('aria-expanded', 'true');
+            toggle.classList.remove('collapsed');
+        }
+        
+        // Guardar el estado cuando se abre/cierra el menú
+        toggle.addEventListener('click', function() {
+            // Pequeño delay para que Bootstrap complete la animación
+            setTimeout(function() {
+                const isOpen = menu.classList.contains('show');
+                localStorage.setItem(config.storageKey, isOpen);
+            }, 100);
+        });
+        
+        // Restaurar estado del localStorage si no estamos en página relacionada
+        if (!isRelatedPage) {
+            const savedState = localStorage.getItem(config.storageKey);
+            if (savedState === 'true') {
+                menu.classList.add('show');
+                toggle.setAttribute('aria-expanded', 'true');
+                toggle.classList.remove('collapsed');
+            }
+        }
+    });
+});
+
+// Función para toggle del sidebar
+function toggleSidebar() {
+    const sidebar = document.getElementById('sidebar');
+    sidebar.classList.toggle('collapsed');
+    
+    // Guardar estado en localStorage
+    const isCollapsed = sidebar.classList.contains('collapsed');
+    localStorage.setItem('sidebarCollapsed', isCollapsed);
+}
+
+// Restaurar estado del sidebar al cargar
+document.addEventListener('DOMContentLoaded', function() {
+    const sidebar = document.getElementById('sidebar');
+    const isCollapsed = localStorage.getItem('sidebarCollapsed') === 'true';
+    
+    if (isCollapsed) {
+        sidebar.classList.add('collapsed');
+    }
+    
+    // Inicializar tooltips de Bootstrap
+    var tooltipTriggerList = [].slice.call(document.querySelectorAll('[data-bs-toggle="tooltip"]'));
+    var tooltipList = tooltipTriggerList.map(function (tooltipTriggerEl) {
+        return new bootstrap.Tooltip(tooltipTriggerEl);
+    });
+    
+    // Inicializar tooltips personalizados para elementos con collapse
+    var customTooltipList = [].slice.call(document.querySelectorAll('[data-tooltip]'));
+    customTooltipList.forEach(function (element) {
+        new bootstrap.Tooltip(element, {
+            title: element.getAttribute('data-tooltip'),
+            placement: 'right',
+            trigger: 'hover focus'
+        });
+    });
+});
+</script>

@@ -1,0 +1,499 @@
+{% extends 'base/base.html' %}
+{% load static %}
+
+{% block title %}Movimientos - {{ producto.producto_maestro.nombre_comercial }}{% endblock %}
+
+{% block breadcrumb_items %}
+<li class="breadcrumb-item"><a href="{% url 'nucleo:dashboard_negocio' negocio.id %}">{{ negocio.nombre }}</a></li>
+<li class="breadcrumb-item"><a href="{% url 'ventas:inventario' negocio.id %}">Inventario</a></li>
+<li class="breadcrumb-item active" aria-current="page">Movimientos de {{ producto.producto_maestro.nombre_comercial }}</li>
+{% endblock %}
+
+{% block extra_css %}
+<style>
+    .producto-header {
+        background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+        color: white;
+        padding: 2rem;
+        border-radius: 12px;
+        margin-bottom: 2rem;
+    }
+    
+    .stats-card {
+        background: white;
+        border-radius: 12px;
+        padding: 1.5rem;
+        box-shadow: 0 2px 4px rgba(0,0,0,0.1);
+        transition: transform 0.3s ease;
+    }
+    
+    .stats-card:hover {
+        transform: translateY(-2px);
+        box-shadow: 0 4px 8px rgba(0,0,0,0.15);
+    }
+    
+    .stats-number {
+        font-size: 2rem;
+        font-weight: bold;
+        margin-bottom: 0.5rem;
+    }
+    
+    .stats-label {
+        color: #6c757d;
+        font-size: 0.9rem;
+    }
+    
+    .filters-section {
+        background: white;
+        border-radius: 12px;
+        padding: 1.5rem;
+        margin-bottom: 2rem;
+        box-shadow: 0 2px 4px rgba(0,0,0,0.1);
+    }
+    
+    .movement-type {
+        display: inline-block;
+        padding: 0.25rem 0.75rem;
+        border-radius: 20px;
+        font-size: 0.85rem;
+        font-weight: 500;
+    }
+    
+    .movement-entrada { background-color: #d4edda; color: #155724; }
+    .movement-venta { background-color: #f8d7da; color: #721c24; }
+    .movement-ajuste { background-color: #cce5ff; color: #004085; }
+    .movement-merma { background-color: #fff3cd; color: #856404; }
+    .movement-devolucion { background-color: #d1ecf1; color: #0c5460; }
+    
+    .stock-badge {
+        font-weight: bold;
+        padding: 0.25rem 0.5rem;
+        border-radius: 4px;
+    }
+    
+    .stock-increase { background-color: #d4edda; color: #155724; }
+    .stock-decrease { background-color: #f8d7da; color: #721c24; }
+    .stock-neutral { background-color: #e2e3e5; color: #383d41; }
+    
+    .chart-container {
+        background: white;
+        border-radius: 12px;
+        padding: 1.5rem;
+        margin-bottom: 2rem;
+        box-shadow: 0 2px 4px rgba(0,0,0,0.1);
+        overflow: hidden;
+    }
+    
+    .chart-wrapper {
+        position: relative;
+        height: 350px;
+        width: 100%;
+        margin: 0 auto;
+    }
+    
+    @media (max-width: 768px) {
+        .chart-wrapper {
+            height: 250px;
+        }
+    }
+    
+    @media (max-width: 576px) {
+        .chart-wrapper {
+            height: 200px;
+        }
+    }
+</style>
+{% endblock %}
+
+{% block content %}
+<!-- Header del Producto -->
+<div class="producto-header">
+    <div class="row align-items-center">
+        <div class="col-md-8">
+            <h2 class="mb-2">
+                <i class="bi bi-clock-history me-2"></i>
+                Historial de Movimientos
+            </h2>
+            <h4 class="mb-3">{{ producto.producto_maestro.nombre_comercial }}</h4>
+            <div class="d-flex gap-4">
+                <div>
+                    <small class="text-white-50">SKU</small>
+                    <div>{{ producto.producto_maestro.sku|default:"Sin SKU" }}</div>
+                </div>
+                <div>
+                    <small class="text-white-50">Código de Barras</small>
+                    <div>{{ producto.producto_maestro.codigo_barras|default:"Sin código" }}</div>
+                </div>
+                <div>
+                    <small class="text-white-50">Stock Actual</small>
+                    <div class="fs-4 fw-bold">{{ producto.stock_actual|floatformat:0 }}</div>
+                </div>
+            </div>
+        </div>
+        <div class="col-md-4 text-end">
+            <a href="{% url 'ventas:inventario' negocio.id %}" class="btn btn-light">
+                <i class="bi bi-arrow-left me-2"></i>Volver al Inventario
+            </a>
+        </div>
+    </div>
+</div>
+
+<!-- Estadísticas -->
+<div class="row mb-4">
+    <div class="col-md-3 mb-3">
+        <div class="stats-card text-center">
+            <div class="stats-number text-primary">{{ total_movimientos }}</div>
+            <div class="stats-label">Total Movimientos</div>
+        </div>
+    </div>
+    <div class="col-md-3 mb-3">
+        <div class="stats-card text-center">
+            <div class="stats-number text-success">{{ total_entradas|floatformat:0 }}</div>
+            <div class="stats-label">Total Entradas</div>
+        </div>
+    </div>
+    <div class="col-md-3 mb-3">
+        <div class="stats-card text-center">
+            <div class="stats-number text-danger">{{ total_salidas|floatformat:0 }}</div>
+            <div class="stats-label">Total Salidas</div>
+        </div>
+    </div>
+    <div class="col-md-3 mb-3">
+        <div class="stats-card text-center">
+            <div class="stats-number text-info">{{ total_ajustes }}</div>
+            <div class="stats-label">Total Ajustes</div>
+        </div>
+    </div>
+</div>
+
+<!-- Gráfico de Evolución -->
+<div class="chart-container">
+    <h5 class="mb-3">
+        <i class="bi bi-graph-up me-2"></i>
+        Evolución del Stock
+        {% if movimientos_grafico %}
+            <small class="text-muted">({{ movimientos_grafico|length }} puntos de datos)</small>
+        {% endif %}
+    </h5>
+    {% if movimientos_grafico %}
+        <div class="chart-wrapper">
+            <canvas id="stockChart"></canvas>
+        </div>
+        <!-- Debug info -->
+        <div class="mt-2 text-muted small">
+            <i class="bi bi-info-circle"></i>
+            Gráfico generado con los datos disponibles
+        </div>
+    {% else %}
+        <div class="text-center py-5 text-muted">
+            <i class="bi bi-graph-up fs-1"></i>
+            <p class="mt-2">No hay datos disponibles para el gráfico</p>
+            <small>No se encontraron movimientos registrados</small>
+        </div>
+    {% endif %}
+</div>
+
+<!-- Filtros -->
+<div class="filters-section">
+    <form method="get" class="row g-3">
+        <div class="col-md-3">
+            <label for="tipo" class="form-label">Tipo de Movimiento</label>
+            <select name="tipo" id="tipo" class="form-select">
+                <option value="">Todos</option>
+                {% for value, label in tipos_movimiento %}
+                <option value="{{ value }}" {% if tipo_movimiento_actual == value %}selected{% endif %}>
+                    {{ label }}
+                </option>
+                {% endfor %}
+            </select>
+        </div>
+        <div class="col-md-3">
+            <label for="fecha_inicio" class="form-label">Fecha Inicio</label>
+            <input type="date" name="fecha_inicio" id="fecha_inicio" class="form-control" 
+                   value="{{ fecha_inicio_actual|date:'Y-m-d' }}">
+        </div>
+        <div class="col-md-3">
+            <label for="fecha_fin" class="form-label">Fecha Fin</label>
+            <input type="date" name="fecha_fin" id="fecha_fin" class="form-control" 
+                   value="{{ fecha_fin_actual|date:'Y-m-d' }}">
+        </div>
+        <div class="col-md-3">
+            <label for="q" class="form-label">Buscar</label>
+            <div class="input-group">
+                <input type="text" name="q" id="q" class="form-control" 
+                       placeholder="Motivo, usuario..." value="{{ busqueda_actual }}">
+                <button class="btn btn-primary" type="submit">
+                    <i class="bi bi-search"></i>
+                </button>
+            </div>
+        </div>
+        <div class="col-12">
+            <button type="submit" class="btn btn-primary">
+                <i class="bi bi-funnel me-2"></i>Aplicar Filtros
+            </button>
+            <a href="{% url 'ventas:movimientos_producto' negocio.id producto.id %}" class="btn btn-secondary">
+                <i class="bi bi-x-circle me-2"></i>Limpiar
+            </a>
+        </div>
+    </form>
+</div>
+
+<!-- Tabla de Movimientos -->
+<div class="card">
+    <div class="card-body">
+        <div class="table-responsive">
+            <table class="table table-hover">
+                <thead>
+                    <tr>
+                        <th>Fecha</th>
+                        <th>Tipo</th>
+                        <th>Cantidad</th>
+                        <th>Stock Anterior</th>
+                        <th>Stock Nuevo</th>
+                        <th>Usuario</th>
+                        <th>Motivo</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    {% for movimiento in movimientos %}
+                    <tr>
+                        <td>
+                            <div>{{ movimiento.fecha|date:"d/m/Y" }}</div>
+                            <small class="text-muted">{{ movimiento.fecha|date:"H:i" }}</small>
+                        </td>
+                        <td>
+                            <span class="movement-type movement-{{ movimiento.tipo_movimiento }}">
+                                {% if movimiento.tipo_movimiento == 'entrada' %}
+                                    <i class="bi bi-box-arrow-in-down me-1"></i>Entrada
+                                {% elif movimiento.tipo_movimiento == 'venta' %}
+                                    <i class="bi bi-cart-check me-1"></i>Venta
+                                {% elif movimiento.tipo_movimiento == 'ajuste' %}
+                                    <i class="bi bi-sliders me-1"></i>Ajuste
+                                {% elif movimiento.tipo_movimiento == 'merma' %}
+                                    <i class="bi bi-exclamation-triangle me-1"></i>Merma
+                                {% elif movimiento.tipo_movimiento == 'devolucion' %}
+                                    <i class="bi bi-arrow-return-left me-1"></i>Devolución
+                                {% else %}
+                                    {{ movimiento.get_tipo_movimiento_display }}
+                                {% endif %}
+                            </span>
+                        </td>
+                        <td>
+                            {% if movimiento.cantidad > 0 %}
+                                <span class="text-success fw-bold">+{{ movimiento.cantidad|floatformat:2 }}</span>
+                            {% elif movimiento.cantidad < 0 %}
+                                <span class="text-danger fw-bold">{{ movimiento.cantidad|floatformat:2 }}</span>
+                            {% else %}
+                                <span class="text-muted">{{ movimiento.cantidad|floatformat:2 }}</span>
+                            {% endif %}
+                        </td>
+                        <td>
+                            <span class="stock-badge stock-neutral">
+                                {{ movimiento.stock_anterior|floatformat:0 }}
+                            </span>
+                        </td>
+                        <td>
+                            {% if movimiento.stock_nuevo > movimiento.stock_anterior %}
+                                <span class="stock-badge stock-increase">
+                                    {{ movimiento.stock_nuevo|floatformat:0 }}
+                                    <i class="bi bi-arrow-up"></i>
+                                </span>
+                            {% elif movimiento.stock_nuevo < movimiento.stock_anterior %}
+                                <span class="stock-badge stock-decrease">
+                                    {{ movimiento.stock_nuevo|floatformat:0 }}
+                                    <i class="bi bi-arrow-down"></i>
+                                </span>
+                            {% else %}
+                                <span class="stock-badge stock-neutral">
+                                    {{ movimiento.stock_nuevo|floatformat:0 }}
+                                </span>
+                            {% endif %}
+                        </td>
+                        <td>
+                            {% if movimiento.usuario %}
+                                <div>{{ movimiento.usuario.get_full_name|default:movimiento.usuario.email }}</div>
+                            {% else %}
+                                <span class="text-muted">Sistema</span>
+                            {% endif %}
+                        </td>
+                        <td>
+                            {% if movimiento.motivo %}
+                                <small>{{ movimiento.motivo|truncatechars:50 }}</small>
+                            {% else %}
+                                <span class="text-muted">-</span>
+                            {% endif %}
+                        </td>
+                    </tr>
+                    {% empty %}
+                    <tr>
+                        <td colspan="7" class="text-center py-4">
+                            <i class="bi bi-inbox fs-1 text-muted"></i>
+                            <p class="mt-2 text-muted">No hay movimientos registrados para este producto</p>
+                        </td>
+                    </tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+        </div>
+        
+        <!-- Paginación -->
+        {% if page_obj.has_other_pages %}
+        <nav aria-label="Paginación de movimientos">
+            <ul class="pagination justify-content-center">
+                {% if page_obj.has_previous %}
+                <li class="page-item">
+                    <a class="page-link" href="?page=1{% if tipo_movimiento_actual %}&tipo={{ tipo_movimiento_actual }}{% endif %}{% if fecha_inicio_actual %}&fecha_inicio={{ fecha_inicio_actual|date:'Y-m-d' }}{% endif %}{% if fecha_fin_actual %}&fecha_fin={{ fecha_fin_actual|date:'Y-m-d' }}{% endif %}{% if busqueda_actual %}&q={{ busqueda_actual }}{% endif %}">
+                        Primera
+                    </a>
+                </li>
+                <li class="page-item">
+                    <a class="page-link" href="?page={{ page_obj.previous_page_number }}{% if tipo_movimiento_actual %}&tipo={{ tipo_movimiento_actual }}{% endif %}{% if fecha_inicio_actual %}&fecha_inicio={{ fecha_inicio_actual|date:'Y-m-d' }}{% endif %}{% if fecha_fin_actual %}&fecha_fin={{ fecha_fin_actual|date:'Y-m-d' }}{% endif %}{% if busqueda_actual %}&q={{ busqueda_actual }}{% endif %}">
+                        Anterior
+                    </a>
+                </li>
+                {% endif %}
+                
+                <li class="page-item active">
+                    <span class="page-link">
+                        Página {{ page_obj.number }} de {{ page_obj.paginator.num_pages }}
+                    </span>
+                </li>
+                
+                {% if page_obj.has_next %}
+                <li class="page-item">
+                    <a class="page-link" href="?page={{ page_obj.next_page_number }}{% if tipo_movimiento_actual %}&tipo={{ tipo_movimiento_actual }}{% endif %}{% if fecha_inicio_actual %}&fecha_inicio={{ fecha_inicio_actual|date:'Y-m-d' }}{% endif %}{% if fecha_fin_actual %}&fecha_fin={{ fecha_fin_actual|date:'Y-m-d' }}{% endif %}{% if busqueda_actual %}&q={{ busqueda_actual }}{% endif %}">
+                        Siguiente
+                    </a>
+                </li>
+                <li class="page-item">
+                    <a class="page-link" href="?page={{ page_obj.paginator.num_pages }}{% if tipo_movimiento_actual %}&tipo={{ tipo_movimiento_actual }}{% endif %}{% if fecha_inicio_actual %}&fecha_inicio={{ fecha_inicio_actual|date:'Y-m-d' }}{% endif %}{% if fecha_fin_actual %}&fecha_fin={{ fecha_fin_actual|date:'Y-m-d' }}{% endif %}{% if busqueda_actual %}&q={{ busqueda_actual }}{% endif %}">
+                        Última
+                    </a>
+                </li>
+                {% endif %}
+            </ul>
+        </nav>
+        {% endif %}
+    </div>
+</div>
+{% endblock %}
+
+{% block extra_js %}
+<script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+<script>
+// Gráfico de evolución del stock
+document.addEventListener('DOMContentLoaded', function() {
+    {% if movimientos_grafico %}
+    console.log('Iniciando renderización del gráfico...');
+    
+    const ctx = document.getElementById('stockChart');
+    console.log('Canvas encontrado:', ctx);
+    
+    if (ctx) {
+        const movimientosRaw = {{ movimientos_grafico_json|safe }};
+        console.log('Datos del gráfico (raw):', movimientosRaw);
+        
+        // Asegurar que tenemos un array
+        const movimientos = Array.isArray(movimientosRaw) ? movimientosRaw : [];
+        console.log('Total movimientos para gráfico:', movimientos.length);
+        
+        if (movimientos && movimientos.length > 0) {
+            // Preparar datos
+            const labels = [];
+            const data = [];
+            
+            movimientos.forEach(m => {
+                const fecha = new Date(m.fecha);
+                labels.push(fecha.toLocaleDateString('es-MX', { 
+                    day: '2-digit', 
+                    month: 'short' 
+                }));
+                data.push(parseFloat(m.stock_nuevo) || 0);
+            });
+            
+            // Calcular min y max para mejor visualización
+            const minStock = Math.min(...data);
+            const maxStock = Math.max(...data);
+            const stockMínimo = {{ producto.stock_minimo|default:0 }};
+            
+            new Chart(ctx.getContext('2d'), {
+                type: 'line',
+                data: {
+                    labels: labels,
+                    datasets: [{
+                        label: 'Stock',
+                        data: data,
+                        borderColor: '#667eea',
+                        backgroundColor: 'rgba(102, 126, 234, 0.1)',
+                        tension: 0.3,
+                        fill: true,
+                        pointRadius: 4,
+                        pointHoverRadius: 6
+                    },
+                    {
+                        label: 'Stock Mínimo',
+                        data: Array(labels.length).fill(stockMínimo),
+                        borderColor: '#ef4444',
+                        borderDash: [5, 5],
+                        borderWidth: 2,
+                        fill: false,
+                        pointRadius: 0,
+                        pointHoverRadius: 0
+                    }]
+                },
+                options: {
+                    responsive: true,
+                    maintainAspectRatio: false,
+                    aspectRatio: 2.5,
+                    interaction: {
+                        intersect: false,
+                        mode: 'index'
+                    },
+                    plugins: {
+                        legend: {
+                            display: true,
+                            position: 'top'
+                        },
+                        tooltip: {
+                            callbacks: {
+                                label: function(context) {
+                                    let label = context.dataset.label || '';
+                                    if (label) {
+                                        label += ': ';
+                                    }
+                                    label += context.parsed.y.toFixed(0);
+                                    return label;
+                                }
+                            }
+                        }
+                    },
+                    scales: {
+                        y: {
+                            beginAtZero: true,
+                            min: Math.max(0, minStock - 10),
+                            max: maxStock + 10,
+                            ticks: {
+                                precision: 0
+                            },
+                            grid: {
+                                color: 'rgba(0, 0, 0, 0.05)'
+                            }
+                        },
+                        x: {
+                            grid: {
+                                display: false
+                            }
+                        }
+                    }
+                }
+            });
+        } else {
+            console.log('No hay datos para el gráfico');
+        }
+    }
+    {% else %}
+    console.log('No hay movimientos en los últimos 30 días');
+    {% endif %}
+});
+</script>
+{% endblock %}

@@ -1,0 +1,489 @@
+{% extends 'base/base.html' %}
+{% load static %}
+
+{% block title %}Ajustes de Inventario{% endblock %}
+
+{% block breadcrumb_items %}
+<li class="breadcrumb-item"><a href="{% url 'nucleo:dashboard_negocio' negocio.id %}">{{ negocio.nombre }}</a></li>
+<li class="breadcrumb-item"><a href="{% url 'ventas:inventario' negocio.id %}">Inventario</a></li>
+<li class="breadcrumb-item active" aria-current="page">Ajustes</li>
+{% endblock %}
+
+{% block content %}
+<div class="d-flex justify-content-between align-items-center mb-4">
+    <h2>Ajustes de Inventario</h2>
+    <a href="{% url 'ventas:inventario' negocio.id %}" class="btn btn-outline-secondary">
+        <i class="bi bi-arrow-left me-1"></i>Volver a Inventario
+    </a>
+</div>
+
+<!-- Buscador de Productos -->
+<div class="card custom-card mb-4">
+    <div class="card-header">
+        <h5 class="card-title mb-0">
+            <i class="bi bi-search me-2"></i>Buscar Producto para Ajustar
+        </h5>
+    </div>
+    <div class="card-body">
+        <div class="row">
+            <div class="col-md-8">
+                <input type="text" class="form-control form-control-lg" id="buscarProducto" 
+                       placeholder="Buscar por nombre, código o SKU..." autocomplete="off">
+                <div id="resultadosBusqueda" class="mt-2"></div>
+            </div>
+            <div class="col-md-4 d-flex align-items-start">
+                <button class="btn btn-primary btn-lg" data-action="search-products">
+                    <i class="bi bi-search me-1"></i>Buscar
+                </button>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- Productos Encontrados -->
+<div id="productosEncontrados" class="card custom-card mb-4" style="display: none;">
+    <div class="card-header">
+        <h5 class="card-title mb-0">
+            <i class="bi bi-box-seam me-2"></i>Productos Encontrados
+        </h5>
+    </div>
+    <div class="card-body">
+        <div class="table-responsive">
+            <table class="table table-hover" id="tablaProductos">
+                <thead class="table-light">
+                    <tr>
+                        <th>Producto</th>
+                        <th>Stock Actual</th>
+                        <th>Stock Mínimo</th>
+                        <th>Estado</th>
+                        <th>Acciones</th>
+                    </tr>
+                </thead>
+                <tbody id="cuerpoTablaProductos">
+                </tbody>
+            </table>
+        </div>
+    </div>
+</div>
+
+<!-- Movimientos Recientes -->
+<div class="card custom-card">
+    <div class="card-header d-flex justify-content-between align-items-center">
+        <h5 class="card-title mb-0">
+            <i class="bi bi-clock-history me-2"></i>Movimientos Recientes
+        </h5>
+        <span class="badge bg-secondary">Últimos 20</span>
+    </div>
+    <div class="card-body">
+        {% if movimientos_recientes %}
+            <div class="table-responsive">
+                <table class="table table-sm">
+                    <thead class="table-light">
+                        <tr>
+                            <th>Fecha/Hora</th>
+                            <th>Producto</th>
+                            <th>Tipo</th>
+                            <th>Cantidad</th>
+                            <th>Stock Anterior</th>
+                            <th>Stock Nuevo</th>
+                            <th>Usuario</th>
+                            <th>Motivo</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        {% for movimiento in movimientos_recientes %}
+                        <tr>
+                            <td>
+                                <small>{{ movimiento.fecha|date:"d/m/Y H:i" }}</small>
+                            </td>
+                            <td>
+                                <strong>{{ movimiento.producto_negocio.producto_maestro.nombre_comercial }}</strong>
+                            </td>
+                            <td>
+                                {% if movimiento.tipo_movimiento == 'entrada' %}
+                                    <span class="badge bg-success">{{ movimiento.get_tipo_movimiento_display }}</span>
+                                {% elif movimiento.tipo_movimiento == 'venta' %}
+                                    <span class="badge bg-primary">{{ movimiento.get_tipo_movimiento_display }}</span>
+                                {% elif movimiento.tipo_movimiento == 'ajuste' %}
+                                    <span class="badge bg-warning">{{ movimiento.get_tipo_movimiento_display }}</span>
+                                {% elif movimiento.tipo_movimiento == 'merma' %}
+                                    <span class="badge bg-danger">{{ movimiento.get_tipo_movimiento_display }}</span>
+                                {% else %}
+                                    <span class="badge bg-secondary">{{ movimiento.get_tipo_movimiento_display }}</span>
+                                {% endif %}
+                            </td>
+                            <td>
+                                {% if movimiento.tipo_movimiento == 'venta' or movimiento.tipo_movimiento == 'merma' %}
+                                    <span class="text-danger">-{{ movimiento.cantidad }}</span>
+                                {% else %}
+                                    <span class="text-success">+{{ movimiento.cantidad }}</span>
+                                {% endif %}
+                            </td>
+                            <td>{{ movimiento.stock_anterior }}</td>
+                            <td><strong>{{ movimiento.stock_nuevo }}</strong></td>
+                            <td>{{ movimiento.usuario.get_full_name|default:movimiento.usuario.username }}</td>
+                            <td>
+                                {% if movimiento.motivo %}
+                                    <small>{{ movimiento.motivo|truncatechars:30 }}</small>
+                                {% else %}
+                                    <small class="text-muted">Sin motivo</small>
+                                {% endif %}
+                            </td>
+                        </tr>
+                        {% endfor %}
+                    </tbody>
+                </table>
+            </div>
+        {% else %}
+            <div class="text-center py-4">
+                <i class="bi bi-clock-history text-muted" style="font-size: 3rem;"></i>
+                <h5 class="text-muted mt-3">No hay movimientos recientes</h5>
+                <p class="text-muted">Los movimientos de inventario aparecerán aquí.</p>
+            </div>
+        {% endif %}
+    </div>
+</div>
+
+<!-- Modal para Ajuste Rápido -->
+<div class="modal fade" id="modalAjusteRapido" tabindex="-1">
+    <div class="modal-dialog modal-lg">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h5 class="modal-title">Ajuste Rápido de Stock</h5>
+                <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+            </div>
+            <div class="modal-body">
+                <form id="formAjusteRapido">
+                    <input type="hidden" id="productoIdAjuste">
+                    
+                    <div class="row mb-3">
+                        <div class="col-md-6">
+                            <label for="productoNombre" class="form-label">Producto</label>
+                            <input type="text" class="form-control" id="productoNombre" readonly>
+                        </div>
+                        <div class="col-md-3">
+                            <label for="stockActualModal" class="form-label">Stock Actual</label>
+                            <input type="text" class="form-control fw-bold text-center" id="stockActualModal" readonly>
+                        </div>
+                        <div class="col-md-3">
+                            <label for="stockMinimo" class="form-label">Stock Mínimo</label>
+                            <input type="text" class="form-control text-center" id="stockMinimo" readonly>
+                        </div>
+                    </div>
+                    
+                    <hr>
+                    
+                    <div class="row mb-3">
+                        <div class="col-md-6">
+                            <label for="tipoMovimiento" class="form-label">Tipo de Movimiento</label>
+                            <select class="form-select" id="tipoMovimiento" required onchange="actualizarDescripcionTipo()">
+                                <option value="entrada">Entrada de Mercancía</option>
+                                <option value="ajuste">Ajuste de Inventario</option>
+                                <option value="devolucion">Devolución de Cliente</option>
+                                <option value="merma">Merma/Pérdida</option>
+                            </select>
+                            <div class="form-text" id="descripcionTipo">Aumenta el stock con nueva mercancía</div>
+                        </div>
+                        <div class="col-md-6">
+                            <label for="cantidadAjuste" class="form-label">Cantidad</label>
+                            <div class="input-group">
+                                <input type="number" class="form-control fw-bold text-center" id="cantidadAjuste" 
+                                       step="0.01" required onchange="calcularNuevoStock()">
+                                <span class="input-group-text" id="tipoOperacion">+</span>
+                            </div>
+                            <div class="form-text">Cantidad a ajustar</div>
+                        </div>
+                    </div>
+                    
+                    <div class="alert alert-info">
+                        <div class="row">
+                            <div class="col-6">
+                                <strong>Stock Actual:</strong> <span id="stockActualCalculo">0</span>
+                            </div>
+                            <div class="col-6">
+                                <strong>Nuevo Stock:</strong> <span id="nuevoStockCalculo" class="fw-bold">0</span>
+                            </div>
+                        </div>
+                    </div>
+                    
+                    <div class="mb-3">
+                        <label for="motivoAjuste" class="form-label">Motivo del Ajuste</label>
+                        <textarea class="form-control" id="motivoAjuste" rows="2" 
+                                  placeholder="Describe el motivo del ajuste..." maxlength="200"></textarea>
+                    </div>
+                </form>
+            </div>
+            <div class="modal-footer">
+                <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Cancelar</button>
+                <button type="button" class="btn btn-primary" data-action="process-adjustment">
+                    <i class="bi bi-check-circle me-1"></i>Aplicar Ajuste
+                </button>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}
+
+{% block extra_js %}
+<script>
+let productosCache = [];
+
+// Buscar productos por AJAX
+function buscarProductos() {
+    const termino = document.getElementById('buscarProducto').value.trim();
+    
+    if (termino.length < 2) {
+        showNotification('warning', 'Atención', 'Ingresa al menos 2 caracteres para buscar');
+        return;
+    }
+    
+    $.ajax({
+        url: "{% url 'ventas:buscar_productos_ajax' negocio.id %}",
+        method: 'GET',
+        data: { 
+            q: termino,
+            solo_inventario: 1
+        },
+        success: function(response) {
+            if (response.productos && response.productos.length > 0) {
+                mostrarProductosEncontrados(response.productos);
+            } else {
+                showNotification('info', 'Sin resultados', 'No se encontraron productos que coincidan con tu búsqueda');
+                document.getElementById('productosEncontrados').style.display = 'none';
+            }
+        },
+        error: function() {
+            showNotification('error', 'Error', 'Error al buscar productos');
+        }
+    });
+}
+
+// Mostrar productos encontrados en la tabla
+function mostrarProductosEncontrados(productos) {
+    const tbody = document.getElementById('cuerpoTablaProductos');
+    tbody.innerHTML = '';
+    
+    productos.forEach(function(producto) {
+        const estado = producto.stock_actual <= 0 ? 'agotado' : 
+                      (producto.stock_actual <= producto.stock_minimo ? 'bajo' : 'normal');
+        const badgeClass = estado === 'agotado' ? 'bg-danger' : 
+                          (estado === 'bajo' ? 'bg-warning' : 'bg-success');
+        const estadoText = estado === 'agotado' ? 'Agotado' : 
+                          (estado === 'bajo' ? 'Stock Bajo' : 'Normal');
+        
+        const fila = `
+            <tr>
+                <td>
+                    <div>
+                        <strong>${producto.nombre_comercial}</strong>
+                        ${producto.codigo_global ? `<br><small class="text-muted">Código: ${producto.codigo_global}</small>` : ''}
+                        <br><small class="text-muted">${producto.categoria}</small>
+                    </div>
+                </td>
+                <td>
+                    <span class="fw-bold">${producto.stock_actual}</span>
+                    <small class="text-muted">${producto.unidad_medida}</small>
+                </td>
+                <td>${producto.stock_minimo}</td>
+                <td>
+                    <span class="badge ${badgeClass}">${estadoText}</span>
+                </td>
+                <td>
+                    <button type="button" class="btn btn-primary btn-sm adjustment-btn"
+                            data-product-id="${producto.id}"
+                            data-product-name="${producto.nombre_comercial}"
+                            data-current-stock="${producto.stock_actual}"
+                            data-min-stock="${producto.stock_minimo}">
+                        <i class="bi bi-pencil me-1"></i>Ajustar
+                    </button>
+                </td>
+            </tr>
+        `;
+        tbody.innerHTML += fila;
+    });
+    
+    document.getElementById('productosEncontrados').style.display = 'block';
+    productosCache = productos;
+}
+
+// Abrir modal de ajuste rápido
+function abrirModalAjusteRapido(id, nombre, stockActual, stockMinimo) {
+    document.getElementById('productoIdAjuste').value = id;
+    document.getElementById('productoNombre').value = nombre;
+    document.getElementById('stockActualModal').value = stockActual;
+    document.getElementById('stockMinimo').value = stockMinimo;
+    document.getElementById('stockActualCalculo').textContent = stockActual;
+    document.getElementById('cantidadAjuste').value = '';
+    document.getElementById('motivoAjuste').value = '';
+    
+    // Resetear el tipo de movimiento
+    document.getElementById('tipoMovimiento').value = 'entrada';
+    actualizarDescripcionTipo();
+    calcularNuevoStock();
+    
+    const modal = new bootstrap.Modal(document.getElementById('modalAjusteRapido'));
+    modal.show();
+    
+    // Focus en cantidad después de mostrar el modal
+    setTimeout(() => {
+        document.getElementById('cantidadAjuste').focus();
+    }, 500);
+}
+
+// Actualizar descripción del tipo de movimiento
+function actualizarDescripcionTipo() {
+    const tipo = document.getElementById('tipoMovimiento').value;
+    const descripcion = document.getElementById('descripcionTipo');
+    const operacion = document.getElementById('tipoOperacion');
+    
+    switch(tipo) {
+        case 'entrada':
+            descripcion.textContent = 'Aumenta el stock con nueva mercancía';
+            operacion.textContent = '+';
+            operacion.className = 'input-group-text bg-success text-white';
+            break;
+        case 'ajuste':
+            descripcion.textContent = 'Ajuste positivo o negativo del stock';
+            operacion.textContent = '±';
+            operacion.className = 'input-group-text bg-warning';
+            break;
+        case 'devolucion':
+            descripcion.textContent = 'Aumenta el stock por devolución de cliente';
+            operacion.textContent = '+';
+            operacion.className = 'input-group-text bg-info text-white';
+            break;
+        case 'merma':
+            descripcion.textContent = 'Disminuye el stock por merma o pérdida';
+            operacion.textContent = '-';
+            operacion.className = 'input-group-text bg-danger text-white';
+            break;
+    }
+    
+    calcularNuevoStock();
+}
+
+// Calcular nuevo stock
+function calcularNuevoStock() {
+    const stockActual = parseFloat(document.getElementById('stockActualModal').value) || 0;
+    const cantidad = parseFloat(document.getElementById('cantidadAjuste').value) || 0;
+    const tipo = document.getElementById('tipoMovimiento').value;
+    
+    let nuevoStock = stockActual;
+    
+    if (cantidad !== 0) {
+        if (tipo === 'entrada' || tipo === 'devolucion') {
+            nuevoStock = stockActual + Math.abs(cantidad);
+        } else if (tipo === 'merma') {
+            nuevoStock = stockActual - Math.abs(cantidad);
+        } else if (tipo === 'ajuste') {
+            nuevoStock = stockActual + cantidad; // Puede ser positivo o negativo
+        }
+    }
+    
+    document.getElementById('nuevoStockCalculo').textContent = Math.max(0, nuevoStock).toFixed(2);
+    
+    // Cambiar color según el resultado
+    const elemento = document.getElementById('nuevoStockCalculo');
+    if (nuevoStock < 0) {
+        elemento.className = 'fw-bold text-danger';
+    } else if (nuevoStock === 0) {
+        elemento.className = 'fw-bold text-warning';
+    } else {
+        elemento.className = 'fw-bold text-success';
+    }
+}
+
+// Procesar ajuste rápido
+function procesarAjusteRapido() {
+    const productoId = document.getElementById('productoIdAjuste').value;
+    const cantidad = parseFloat(document.getElementById('cantidadAjuste').value);
+    const tipoMovimiento = document.getElementById('tipoMovimiento').value;
+    const motivo = document.getElementById('motivoAjuste').value;
+    
+    if (!cantidad || cantidad === 0) {
+        showNotification('error', 'Error', 'Debes ingresar una cantidad válida');
+        return;
+    }
+    
+    // Calcular cantidad correcta según el tipo de movimiento
+    let cantidadFinal = cantidad;
+    if (tipoMovimiento === 'merma') {
+        cantidadFinal = -Math.abs(cantidad);
+    } else if (tipoMovimiento === 'entrada' || tipoMovimiento === 'devolucion') {
+        cantidadFinal = Math.abs(cantidad);
+    }
+    
+    // Mostrar loading
+    const btn = event.target;
+    const originalText = btn.innerHTML;
+    btn.innerHTML = '<span class="spinner-border spinner-border-sm me-1"></span>Procesando...';
+    btn.disabled = true;
+    
+    $.ajax({
+        url: "{% url 'ventas:ajustar_stock_ajax' negocio.id %}",
+        method: 'POST',
+        data: {
+            producto_id: productoId,
+            cantidad: cantidadFinal,
+            tipo_movimiento: tipoMovimiento,
+            motivo: motivo,
+            csrfmiddlewaretoken: $('[name=csrfmiddlewaretoken]').val()
+        },
+        success: function(response) {
+            if (response.success) {
+                showNotification('success', 'Éxito', response.message);
+                bootstrap.Modal.getInstance(document.getElementById('modalAjusteRapido')).hide();
+                
+                // Actualizar el stock en la tabla si existe
+                actualizarStockEnTabla(productoId, response.nuevo_stock);
+                
+                // Recargar movimientos recientes
+                location.reload();
+            } else {
+                showNotification('error', 'Error', response.message);
+            }
+        },
+        error: function(xhr) {
+            const response = xhr.responseJSON || {};
+            showNotification('error', 'Error', response.message || 'Error al procesar el ajuste');
+        },
+        complete: function() {
+            btn.innerHTML = originalText;
+            btn.disabled = false;
+        }
+    });
+}
+
+// Actualizar stock en la tabla después del ajuste
+function actualizarStockEnTabla(productoId, nuevoStock) {
+    // Buscar el producto en la cache y actualizar la tabla
+    const producto = productosCache.find(p => p.id == productoId);
+    if (producto) {
+        producto.stock_actual = nuevoStock;
+        // Volver a mostrar la tabla actualizada
+        mostrarProductosEncontrados(productosCache);
+    }
+}
+
+// Buscar con Enter
+document.getElementById('buscarProducto').addEventListener('keypress', function(e) {
+    if (e.key === 'Enter') {
+        buscarProductos();
+    }
+});
+
+// Auto-buscar después de escribir
+let busquedaTimeout;
+document.getElementById('buscarProducto').addEventListener('input', function() {
+    clearTimeout(busquedaTimeout);
+    busquedaTimeout = setTimeout(function() {
+        const termino = document.getElementById('buscarProducto').value.trim();
+        if (termino.length >= 2) {
+            buscarProductos();
+        } else if (termino.length === 0) {
+            document.getElementById('productosEncontrados').style.display = 'none';
+        }
+    }, 300);
+});
+</script>
+{% endblock %}

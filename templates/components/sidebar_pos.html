@@ -1,0 +1,214 @@
+{% load static %}
+<!-- CSS del Sidebar POS -->
+<link rel="stylesheet" href="{% static 'css/sidebar_cliente.css' %}">
+
+<!-- Sidebar específico para POS -->
+<aside class="sidebar sidebar-loading" id="sidebar">
+    <!-- Logo y Encabezado -->
+    <div class="sidebar-header">
+        <div class="spacer"></div>
+        <button class="btn-toggle-sidebar" data-action="toggle-sidebar" data-bs-toggle="tooltip" data-bs-placement="right" title="Contraer/Expandir menú">
+            <i class="bi bi-list"></i>
+        </button>
+    </div>
+    
+    <!-- Menú de Navegación POS -->
+    <nav class="sidebar-nav">
+        <ul class="nav-list">
+            <!-- Regresar al POS -->
+            <li class="nav-item">
+                <a href="{% url 'ventas:pos' negocio.id %}" class="nav-link" data-bs-toggle="tooltip" data-bs-placement="right" title="Regresar al POS Principal">
+                    <i class="bi bi-cart3"></i>
+                    <span class="nav-text">Punto de Venta</span>
+                    <span class="badge bg-primary">POS</span>
+                </a>
+            </li>
+            
+            <!-- Aplicar Descuentos -->
+            <li class="nav-item">
+                <a href="javascript:abrirModalDescuento()" class="nav-link" data-bs-toggle="tooltip" data-bs-placement="right" title="Aplicar Descuento">
+                    <i class="bi bi-percent"></i>
+                    <span class="nav-text">Aplicar Descuento</span>
+                    <span class="badge bg-warning">%</span>
+                </a>
+            </li>
+            
+            <!-- Seleccionar Cliente -->
+            <li class="nav-item">
+                <a href="javascript:abrirModalCliente()" class="nav-link" data-bs-toggle="tooltip" data-bs-placement="right" title="Seleccionar Cliente">
+                    <i class="bi bi-person-plus"></i>
+                    <span class="nav-text">Seleccionar Cliente</span>
+                    <span class="badge bg-info" id="clienteSeleccionado" style="display:none;">✓</span>
+                </a>
+            </li>
+            
+            <!-- Alertas de Stock -->
+            <li class="nav-item">
+                <a href="javascript:mostrarAlertasStock()" class="nav-link" data-bs-toggle="tooltip" data-bs-placement="right" title="Alertas de Stock">
+                    <i class="bi bi-exclamation-triangle"></i>
+                    <span class="nav-text">Alertas de Stock</span>
+                    <span class="badge bg-danger" id="contadorAlertas">0</span>
+                </a>
+            </li>
+            
+            <!-- Cambio de Turno -->
+            <li class="nav-item">
+                <a href="javascript:abrirCambioTurno()" class="nav-link" data-bs-toggle="tooltip" data-bs-placement="right" title="Cambio de Turno">
+                    <i class="bi bi-arrow-repeat"></i>
+                    <span class="nav-text">Cambio de Turno</span>
+                </a>
+            </li>
+            
+            <!-- Acciones específicas por tipo de negocio -->
+            {% if negocio.tipo_negocio.codigo == 'abarrotes' or negocio.tipo_negocio.codigo == 'dulceria' %}
+                <!-- Ofertas y Promociones -->
+                <li class="nav-item">
+                    <a href="javascript:void(0)" class="nav-link" data-bs-toggle="tooltip" data-bs-placement="right" title="Ofertas del Día">
+                        <i class="bi bi-tags"></i>
+                        <span class="nav-text">Ofertas del Día</span>
+                        <span class="badge bg-warning">HOY</span>
+                    </a>
+                </li>
+                
+                <!-- Productos por Vencer -->
+                <li class="nav-item">
+                    <a href="javascript:void(0)" class="nav-link" data-bs-toggle="tooltip" data-bs-placement="right" title="Productos por Vencer">
+                        <i class="bi bi-clock-history"></i>
+                        <span class="nav-text">Por Vencer</span>
+                    </a>
+                </li>
+                
+                <!-- Sistema de Fiado -->
+                <li class="nav-item">
+                    <a href="javascript:void(0)" class="nav-link" data-bs-toggle="tooltip" data-bs-placement="right" title="Sistema de Fiado/Crédito">
+                        <i class="bi bi-journal-text"></i>
+                        <span class="nav-text">Fiado/Crédito</span>
+                        <span class="badge bg-info">MX</span>
+                    </a>
+                </li>
+                
+            {% elif negocio.tipo_negocio.codigo == 'ferreteria' %}
+                <!-- Herramientas y Materiales -->
+                <li class="nav-item">
+                    <a href="javascript:void(0)" class="nav-link" data-bs-toggle="tooltip" data-bs-placement="right" title="Herramientas">
+                        <i class="bi bi-tools"></i>
+                        <span class="nav-text">Herramientas</span>
+                    </a>
+                </li>
+                
+                <!-- Materiales de Construcción -->
+                <li class="nav-item">
+                    <a href="javascript:void(0)" class="nav-link" data-bs-toggle="tooltip" data-bs-placement="right" title="Materiales de Construcción">
+                        <i class="bi bi-bricks"></i>
+                        <span class="nav-text">Materiales</span>
+                    </a>
+                </li>
+                
+                <!-- Medidas y Cortes -->
+                <li class="nav-item">
+                    <a href="javascript:void(0)" class="nav-link" data-bs-toggle="tooltip" data-bs-placement="right" title="Medidas y Cortes">
+                        <i class="bi bi-rulers"></i>
+                        <span class="nav-text">Medidas/Cortes</span>
+                        <span class="badge bg-primary">CM</span>
+                    </a>
+                </li>
+                
+            {% elif negocio.tipo_negocio.codigo == 'farmacia' %}
+                <!-- Recetas Médicas -->
+                <li class="nav-item">
+                    <a href="javascript:void(0)" class="nav-link" data-bs-toggle="tooltip" data-bs-placement="right" title="Recetas Médicas">
+                        <i class="bi bi-prescription2"></i>
+                        <span class="nav-text">Recetas</span>
+                    </a>
+                </li>
+                
+                <!-- Consulta de Medicamentos -->
+                <li class="nav-item">
+                    <a href="javascript:void(0)" class="nav-link" data-bs-toggle="tooltip" data-bs-placement="right" title="Consultar Medicamentos">
+                        <i class="bi bi-search"></i>
+                        <span class="nav-text">Consultar Medicina</span>
+                    </a>
+                </li>
+                
+                <!-- Descuento INAPAM -->
+                <li class="nav-item">
+                    <a href="javascript:void(0)" class="nav-link" data-bs-toggle="tooltip" data-bs-placement="right" title="Descuento INAPAM (10%)">
+                        <i class="bi bi-person-heart"></i>
+                        <span class="nav-text">Descuento INAPAM</span>
+                        <span class="badge bg-info">10%</span>
+                    </a>
+                </li>
+                
+                <!-- Seguros Médicos -->
+                <li class="nav-item">
+                    <a href="javascript:void(0)" class="nav-link" data-bs-toggle="tooltip" data-bs-placement="right" title="Seguros Médicos">
+                        <i class="bi bi-shield-plus"></i>
+                        <span class="nav-text">Seguros Médicos</span>
+                    </a>
+                </li>
+            {% endif %}
+            
+            <!-- Reportes del Día -->
+            <li class="nav-item">
+                <a href="javascript:void(0)" class="nav-link" data-bs-toggle="tooltip" data-bs-placement="right" title="Reportes del Día">
+                    <i class="bi bi-graph-up"></i>
+                    <span class="nav-text">Reportes del Día</span>
+                </a>
+            </li>
+        </ul>
+    </nav>
+    
+    <!-- Footer del Sidebar con acciones contextuales -->
+    <div class="sidebar-footer">
+        <a href="{% url 'nucleo:dashboard_cliente' %}" class="footer-link" data-bs-toggle="tooltip" title="Volver al Dashboard">
+            <i class="bi bi-house-door"></i>
+        </a>
+        <a href="{% url 'nucleo:dashboard_negocio' negocio.id %}" class="footer-link" data-bs-toggle="tooltip" title="Configurar Negocio">
+            <i class="bi bi-gear"></i>
+        </a>
+        <a href="#" class="footer-link" data-bs-toggle="tooltip" title="Ayuda del POS">
+            <i class="bi bi-question-circle"></i>
+        </a>
+        <a href="{% url 'nucleo:logout' %}" class="footer-link text-danger" data-bs-toggle="tooltip" title="Cerrar Sesión">
+            <i class="bi bi-box-arrow-right"></i>
+        </a>
+    </div>
+</aside>
+
+<script>
+// Función para toggle del sidebar
+function toggleSidebar() {
+    const sidebar = document.getElementById('sidebar');
+    sidebar.classList.toggle('collapsed');
+    
+    // Guardar estado en localStorage
+    const isCollapsed = sidebar.classList.contains('collapsed');
+    localStorage.setItem('sidebarCollapsed', isCollapsed);
+}
+
+// Restaurar estado del sidebar al cargar
+document.addEventListener('DOMContentLoaded', function() {
+    // Inicializar tooltips de Bootstrap
+    var tooltipTriggerList = [].slice.call(document.querySelectorAll('[data-bs-toggle="tooltip"]'));
+    var tooltipList = tooltipTriggerList.map(function (tooltipTriggerEl) {
+        return new bootstrap.Tooltip(tooltipTriggerEl);
+    });
+    
+    // Funciones placeholder para el POS
+    window.abrirModalDescuento = function() {
+        console.log('Abrir modal de descuento');
+    };
+    
+    window.abrirModalCliente = function() {
+        console.log('Abrir modal de cliente');
+    };
+    
+    window.mostrarAlertasStock = function() {
+        console.log('Mostrar alertas de stock');
+    };
+    
+    window.abrirCambioTurno = function() {
+        console.log('Abrir cambio de turno');
+    };
+});
+</script>

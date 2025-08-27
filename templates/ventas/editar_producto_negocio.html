@@ -1,0 +1,407 @@
+{% extends 'base/base.html' %}
+{% load static %}
+
+{% block title %}Editar Producto - {{ producto_negocio.producto_maestro.nombre_comercial }}{% endblock %}
+
+{% block breadcrumb_items %}
+<li class="breadcrumb-item">
+    <a href="{% url 'nucleo:dashboard_negocio' negocio.id %}">{{ negocio.nombre }}</a>
+</li>
+<li class="breadcrumb-item">
+    <a href="{% url 'ventas:productos_negocio_list' negocio.id %}">Productos</a>
+</li>
+<li class="breadcrumb-item active">Editar Producto</li>
+{% endblock %}
+
+{% block sidebar %}
+    {% include 'components/sidebar_cliente.html' %}
+{% endblock %}
+
+{% block extra_css %}
+<style>
+    .product-header {
+        background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+        border-radius: 20px;
+        padding: 2rem;
+        margin-bottom: 2rem;
+        color: white;
+    }
+    
+    .form-section {
+        background: white;
+        border-radius: 12px;
+        padding: 2rem;
+        margin-bottom: 2rem;
+        box-shadow: 0 2px 4px rgba(0,0,0,0.1);
+    }
+    
+    .section-title {
+        font-size: 1.2rem;
+        font-weight: 600;
+        color: #1e293b;
+        margin-bottom: 1.5rem;
+        display: flex;
+        align-items: center;
+        gap: 0.5rem;
+    }
+    
+    .product-info-card {
+        background: #f8fafc;
+        border-radius: 8px;
+        padding: 1.5rem;
+        margin-bottom: 2rem;
+    }
+    
+    .info-item {
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+        padding: 0.5rem 0;
+        border-bottom: 1px solid #e5e7eb;
+    }
+    
+    .info-item:last-child {
+        border-bottom: none;
+    }
+    
+    .info-label {
+        font-weight: 500;
+        color: #64748b;
+    }
+    
+    .info-value {
+        font-weight: 600;
+        color: #1e293b;
+    }
+    
+    .price-calculation {
+        background: #f0f9ff;
+        border: 1px solid #0ea5e9;
+        border-radius: 8px;
+        padding: 1rem;
+        margin-top: 1rem;
+    }
+    
+    .calculation-item {
+        display: flex;
+        justify-content: space-between;
+        margin-bottom: 0.5rem;
+    }
+    
+    .calculation-item:last-child {
+        margin-bottom: 0;
+        font-weight: 600;
+        border-top: 1px solid #0ea5e9;
+        padding-top: 0.5rem;
+    }
+</style>
+{% endblock %}
+
+{% block content %}
+<div class="container">
+    <!-- Header del producto -->
+    <div class="product-header">
+        <div class="row align-items-center">
+            <div class="col-md-8">
+                <h1 class="mb-2">{{ producto_negocio.producto_maestro.nombre_comercial }}</h1>
+                <p class="mb-0 opacity-90">
+                    <i class="bi bi-tag me-2"></i>{{ producto_negocio.producto_maestro.codigo_global }}
+                    {% if producto_negocio.producto_maestro.marca %}
+                    | <i class="bi bi-award me-2"></i>{{ producto_negocio.producto_maestro.marca }}
+                    {% endif %}
+                </p>
+            </div>
+            <div class="col-md-4 text-md-end">
+                <a href="{% url 'ventas:productos_negocio_list' negocio.id %}" class="btn btn-light">
+                    <i class="bi bi-arrow-left me-2"></i>Volver a Productos
+                </a>
+            </div>
+        </div>
+    </div>
+    
+    <!-- Información del producto maestro -->
+    <div class="product-info-card">
+        <h3 class="section-title">
+            <i class="bi bi-info-circle"></i>
+            Información del Catálogo Maestro
+        </h3>
+        <div class="row">
+            <div class="col-md-6">
+                <div class="info-item">
+                    <span class="info-label">Categoría:</span>
+                    <span class="info-value">
+                        {{ producto_negocio.producto_maestro.categoria_maestra.departamento_maestro.nombre }} - 
+                        {{ producto_negocio.producto_maestro.categoria_maestra.nombre }}
+                    </span>
+                </div>
+                <div class="info-item">
+                    <span class="info-label">Unidad de Medida:</span>
+                    <span class="info-value">{{ producto_negocio.producto_maestro.get_unidad_medida_display }}</span>
+                </div>
+                {% if producto_negocio.producto_maestro.contenido_formateado %}
+                <div class="info-item">
+                    <span class="info-label">Contenido:</span>
+                    <span class="info-value">{{ producto_negocio.producto_maestro.contenido_formateado }}</span>
+                </div>
+                {% endif %}
+            </div>
+            <div class="col-md-6">
+                {% if producto_negocio.producto_maestro.codigo_barras %}
+                <div class="info-item">
+                    <span class="info-label">Código de Barras:</span>
+                    <span class="info-value">{{ producto_negocio.producto_maestro.codigo_barras }}</span>
+                </div>
+                {% endif %}
+                <div class="info-item">
+                    <span class="info-label">IVA:</span>
+                    <span class="info-value">
+                        {% if producto_negocio.producto_maestro.aplica_iva %}
+                            {{ producto_negocio.producto_maestro.iva_porcentaje }}%
+                        {% else %}
+                            No aplica
+                        {% endif %}
+                    </span>
+                </div>
+                <div class="info-item">
+                    <span class="info-label">Características:</span>
+                    <span class="info-value">
+                        {% if producto_negocio.producto_maestro.es_perecedero %}
+                            <span class="badge bg-warning me-1">Perecedero</span>
+                        {% endif %}
+                        {% if producto_negocio.producto_maestro.requiere_pesaje %}
+                            <span class="badge bg-info">Requiere Pesaje</span>
+                        {% endif %}
+                        {% if not producto_negocio.producto_maestro.es_perecedero and not producto_negocio.producto_maestro.requiere_pesaje %}
+                            Estándar
+                        {% endif %}
+                    </span>
+                </div>
+            </div>
+        </div>
+    </div>
+    
+    <!-- Formulario de edición -->
+    <form method="post">
+        {% csrf_token %}
+        
+        <!-- Precios -->
+        <div class="form-section">
+            <h3 class="section-title">
+                <i class="bi bi-currency-dollar"></i>
+                Configuración de Precios
+            </h3>
+            
+            <div class="row g-3">
+                <div class="col-md-4">
+                    <label class="form-label">Precio de Compra *</label>
+                    <div class="input-group">
+                        <span class="input-group-text">$</span>
+                        <input type="number" class="form-control" name="precio_compra" 
+                               value="{{ producto_negocio.precio_compra }}" step="0.01" required
+                               id="precio_compra" onchange="calcularMargen()" lang="en-US">
+                    </div>
+                </div>
+                <div class="col-md-4">
+                    <label class="form-label">Precio de Venta *</label>
+                    <div class="input-group">
+                        <span class="input-group-text">$</span>
+                        <input type="number" class="form-control" name="precio_venta" 
+                               value="{{ producto_negocio.precio_venta }}" step="0.01" required
+                               id="precio_venta" onchange="calcularMargen()" lang="en-US">
+                    </div>
+                </div>
+                <div class="col-12">
+                    <div class="form-check form-switch">
+                        <input class="form-check-input" type="checkbox" id="activarMayoreo" 
+                               onchange="toggleMayoreo()" {% if producto_negocio.precio_mayoreo %}checked{% endif %}>
+                        <label class="form-check-label" for="activarMayoreo">
+                            <i class="bi bi-boxes me-1"></i>
+                            Ofrecer precio especial por mayoreo
+                        </label>
+                    </div>
+                </div>
+                <div class="col-md-4" id="precioMayoreoDiv" {% if not producto_negocio.precio_mayoreo %}style="display: none;"{% endif %}>
+                    <label class="form-label">Precio de Mayoreo</label>
+                    <div class="input-group">
+                        <span class="input-group-text">$</span>
+                        <input type="number" class="form-control" name="precio_mayoreo" id="precio_mayoreo"
+                               value="{{ producto_negocio.precio_mayoreo|default:'' }}" step="0.01" lang="en-US">
+                    </div>
+                    <small class="text-muted">Debe ser menor al precio normal</small>
+                </div>
+                <div class="col-md-4" id="cantidadMayoreoDiv" {% if not producto_negocio.precio_mayoreo %}style="display: none;"{% endif %}>
+                    <label class="form-label">Cantidad Mínima</label>
+                    <input type="number" class="form-control" name="cantidad_mayoreo" id="cantidad_mayoreo"
+                           value="{{ producto_negocio.cantidad_mayoreo }}" min="1">
+                    <small class="text-muted">Unidades mínimas para aplicar mayoreo</small>
+                </div>
+                <div class="col-md-8">
+                    <label class="form-label">SKU Local</label>
+                    <input type="text" class="form-control" name="sku_local" 
+                           value="{{ producto_negocio.sku_local|default:'' }}"
+                           placeholder="Código interno de tu negocio">
+                </div>
+            </div>
+            
+            <div class="price-calculation" id="price_calculation" style="display: none;">
+                <h6 class="mb-3">Cálculo de Margen</h6>
+                <div class="calculation-item">
+                    <span>Precio de Venta:</span>
+                    <span id="calc_venta">$0.00</span>
+                </div>
+                <div class="calculation-item">
+                    <span>Precio de Compra:</span>
+                    <span id="calc_compra">$0.00</span>
+                </div>
+                <div class="calculation-item">
+                    <span>Ganancia:</span>
+                    <span id="calc_ganancia">$0.00</span>
+                </div>
+                <div class="calculation-item">
+                    <span>Margen:</span>
+                    <span id="calc_margen">0%</span>
+                </div>
+            </div>
+        </div>
+        
+        <!-- Configuración del Negocio -->
+        <div class="form-section">
+            <h3 class="section-title">
+                <i class="bi bi-gear"></i>
+                Configuración del Negocio
+            </h3>
+            
+            <div class="row g-3">
+                <div class="col-12">
+                    <div class="form-check form-switch">
+                        <input class="form-check-input" type="checkbox" name="activo_en_negocio" 
+                               id="activo_en_negocio" {% if producto_negocio.activo_en_negocio %}checked{% endif %}>
+                        <label class="form-check-label" for="activo_en_negocio">
+                            Producto activo en el negocio
+                        </label>
+                    </div>
+                </div>
+                <div class="col-12">
+                    <div class="form-check form-switch">
+                        <input class="form-check-input" type="checkbox" name="visible_en_pos" 
+                               id="visible_en_pos" {% if producto_negocio.visible_en_pos %}checked{% endif %}>
+                        <label class="form-check-label" for="visible_en_pos">
+                            Visible en el POS
+                        </label>
+                    </div>
+                </div>
+                <div class="col-12">
+                    <label class="form-label">Notas del Negocio</label>
+                    <textarea class="form-control" name="notas_negocio" rows="3" 
+                              placeholder="Notas específicas sobre este producto en tu negocio">{{ producto_negocio.notas_negocio|default:'' }}</textarea>
+                </div>
+            </div>
+        </div>
+        
+        <!-- Configuración de Inventario -->
+        <div class="form-section">
+            <h3 class="section-title">
+                <i class="bi bi-boxes"></i>
+                Configuración de Inventario
+            </h3>
+            
+            {% if stock %}
+            <div class="alert alert-info">
+                <h6><i class="bi bi-info-circle me-2"></i>Stock Actual</h6>
+                <p class="mb-0">Cantidad actual: <strong>{{ stock.cantidad_actual }}</strong> {{ producto_negocio.producto_maestro.get_unidad_medida_display|lower }}</p>
+            </div>
+            {% endif %}
+            
+            <div class="row g-3">
+                <div class="col-md-4">
+                    <label class="form-label">Stock Mínimo</label>
+                    <input type="number" class="form-control" name="stock_minimo" id="stock_minimo"
+                           value="{{ stock.stock_minimo|default:'0' }}"
+                           {% if producto_negocio.producto_maestro.requiere_pesaje %}step="0.01" lang="en-US"{% else %}step="1"{% endif %} 
+                           min="0">
+                    <div class="form-text">
+                        {% if producto_negocio.producto_maestro.requiere_pesaje %}
+                            Cantidad mínima en {{ producto_negocio.producto_maestro.get_unidad_medida_display|lower }}
+                        {% else %}
+                            Cantidad mínima en {{ producto_negocio.producto_maestro.get_unidad_medida_display|lower }}
+                        {% endif %}
+                    </div>
+                </div>
+                <div class="col-md-4">
+                    <label class="form-label">Stock Máximo</label>
+                    <input type="number" class="form-control" name="stock_maximo" id="stock_maximo"
+                           value="{{ stock.stock_maximo|default:'' }}"
+                           {% if producto_negocio.producto_maestro.requiere_pesaje %}step="0.01" lang="en-US"{% else %}step="1"{% endif %} 
+                           min="0">
+                    <div class="form-text">Cantidad máxima recomendada (opcional)</div>
+                </div>
+                <div class="col-md-4">
+                    <label class="form-label">Ubicación</label>
+                    <input type="text" class="form-control" name="ubicacion" 
+                           value="{{ stock.ubicacion|default:'' }}"
+                           placeholder="Ej: Pasillo 1, Estante A">
+                    <div class="form-text">Ubicación física en la tienda</div>
+                </div>
+            </div>
+        </div>
+        
+        <!-- Botones -->
+        <div class="d-flex gap-3 justify-content-end">
+            <a href="{% url 'ventas:productos_negocio_list' negocio.id %}" class="btn btn-outline-secondary">
+                Cancelar
+            </a>
+            <button type="submit" class="btn btn-primary">
+                <i class="bi bi-save me-2"></i>Guardar Cambios
+            </button>
+        </div>
+    </form>
+</div>
+{% endblock %}
+
+{% block extra_js %}
+<script>
+function calcularMargen() {
+    const precioCompra = parseFloat(document.getElementById('precio_compra').value) || 0;
+    const precioVenta = parseFloat(document.getElementById('precio_venta').value) || 0;
+    
+    if (precioCompra > 0 && precioVenta > 0) {
+        const ganancia = precioVenta - precioCompra;
+        const margen = (ganancia / precioCompra) * 100;
+        
+        document.getElementById('calc_compra').textContent = '$' + precioCompra.toFixed(2);
+        document.getElementById('calc_venta').textContent = '$' + precioVenta.toFixed(2);
+        document.getElementById('calc_ganancia').textContent = '$' + ganancia.toFixed(2);
+        document.getElementById('calc_margen').textContent = margen.toFixed(1) + '%';
+        
+        document.getElementById('price_calculation').style.display = 'block';
+    } else {
+        document.getElementById('price_calculation').style.display = 'none';
+    }
+}
+
+function toggleMayoreo() {
+    const checkbox = document.getElementById('activarMayoreo');
+    const precioMayoreoDiv = document.getElementById('precioMayoreoDiv');
+    const cantidadMayoreoDiv = document.getElementById('cantidadMayoreoDiv');
+    const precioMayoreoInput = document.getElementById('precio_mayoreo');
+    const cantidadMayoreoInput = document.getElementById('cantidad_mayoreo');
+    
+    if (checkbox.checked) {
+        precioMayoreoDiv.style.display = 'block';
+        cantidadMayoreoDiv.style.display = 'block';
+    } else {
+        precioMayoreoDiv.style.display = 'none';
+        cantidadMayoreoDiv.style.display = 'none';
+        // Limpiar valores cuando se desactiva
+        precioMayoreoInput.value = '';
+        cantidadMayoreoInput.value = '12';
+    }
+}
+
+
+// Calcular margen al cargar la página
+document.addEventListener('DOMContentLoaded', function() {
+    calcularMargen();
+});
+</script>
+{% endblock %}

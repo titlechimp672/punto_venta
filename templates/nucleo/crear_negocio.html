@@ -1,0 +1,271 @@
+{% extends 'base/base_auth.html' %}
+{% load static %}
+
+{% block title %}Crear Negocio - Sistema POS{% endblock %}
+
+{% block extra_css %}
+<style>
+    body {
+        background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+        min-height: 100vh;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        padding: 2rem;
+    }
+    
+    .crear-negocio-container {
+        max-width: 600px;
+        width: 100%;
+        margin: auto;
+    }
+    
+    .crear-negocio-card {
+        background: white;
+        border-radius: 20px;
+        box-shadow: 0 20px 60px rgba(0,0,0,0.1);
+        overflow: hidden;
+    }
+    
+    .crear-negocio-header {
+        background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+        color: white;
+        padding: 2.5rem 2rem;
+        text-align: center;
+    }
+    
+    .logo-icon {
+        width: 60px;
+        height: 60px;
+        background: rgba(255,255,255,0.2);
+        border-radius: 15px;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        margin: 0 auto 1rem;
+        font-size: 1.8rem;
+    }
+    
+    .form-control {
+        padding: 0.75rem 1rem;
+        border: 1px solid #e0e0e0;
+        border-radius: 10px;
+        font-size: 0.95rem;
+        transition: all 0.3s ease;
+    }
+    
+    .form-control:focus {
+        border-color: #667eea;
+        box-shadow: 0 0 0 3px rgba(102, 126, 234, 0.1);
+    }
+    
+    .form-label {
+        font-weight: 500;
+        color: #333;
+        margin-bottom: 0.5rem;
+    }
+    
+    .btn-crear {
+        background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+        color: white;
+        border: none;
+        padding: 0.875rem;
+        border-radius: 10px;
+        font-weight: 600;
+        font-size: 1rem;
+        transition: transform 0.2s, box-shadow 0.2s;
+    }
+    
+    .btn-crear:hover {
+        transform: translateY(-2px);
+        box-shadow: 0 10px 25px rgba(102, 126, 234, 0.3);
+        color: white;
+    }
+    
+    .tipo-negocio-grid {
+        display: grid;
+        grid-template-columns: repeat(auto-fit, minmax(120px, 1fr));
+        gap: 1rem;
+        margin-top: 1rem;
+    }
+    
+    .tipo-item {
+        text-align: center;
+        padding: 1rem;
+        border: 2px solid #e0e0e0;
+        border-radius: 10px;
+        cursor: pointer;
+        transition: all 0.3s ease;
+    }
+    
+    .tipo-item:hover {
+        border-color: #667eea;
+        background: #f8f9ff;
+    }
+    
+    .tipo-item.selected {
+        border-color: #667eea;
+        background: #667eea;
+        color: white;
+    }
+    
+    .tipo-icon {
+        font-size: 2rem;
+        margin-bottom: 0.5rem;
+    }
+</style>
+{% endblock %}
+
+{% block content %}
+<div class="container">
+    <div class="crear-negocio-container">
+        <!-- Enlace para volver -->
+        <div class="text-center mb-3">
+            <a href="{% url 'nucleo:dashboard_cliente' %}" class="text-white text-decoration-none">
+                <i class="bi bi-arrow-left me-2"></i>Volver al Dashboard
+            </a>
+        </div>
+        
+        <!-- Card principal -->
+        <div class="crear-negocio-card">
+            <!-- Header -->
+            <div class="crear-negocio-header">
+                <div class="logo-icon">
+                    <i class="bi bi-shop"></i>
+                </div>
+                <h3 class="mb-2">Crear Nuevo Negocio</h3>
+                <p class="mb-0 opacity-90">Configura tu negocio para comenzar a vender</p>
+            </div>
+            
+            <!-- Body -->
+            <div class="card-body p-4">
+                <!-- Mensajes -->
+                {% if messages %}
+                    {% for message in messages %}
+                        <div class="alert alert-{{ message.tags }} alert-dismissible fade show" role="alert">
+                            {{ message }}
+                            <button type="button" class="btn-close" data-bs-dismiss="alert"></button>
+                        </div>
+                    {% endfor %}
+                {% endif %}
+                
+                <!-- Formulario -->
+                <form method="post" action="{% url 'nucleo:crear_negocio' %}" id="crearNegocioForm">
+                    {% csrf_token %}
+                    
+                    <!-- Mostrar errores del formulario -->
+                    {% if form.errors %}
+                        <div class="alert alert-danger">
+                            <h6><i class="bi bi-exclamation-triangle me-2"></i>Corrige los siguientes errores:</h6>
+                            <ul class="mb-0">
+                                {% for field, errors in form.errors.items %}
+                                    {% for error in errors %}
+                                        <li>{{ field }}: {{ error }}</li>
+                                    {% endfor %}
+                                {% endfor %}
+                            </ul>
+                        </div>
+                    {% endif %}
+                    
+                    <!-- Nombre del negocio -->
+                    <div class="mb-3">
+                        <label for="{{ form.nombre.id_for_label }}" class="form-label">
+                            <i class="bi bi-shop me-1"></i>
+                            {{ form.nombre.label }}
+                        </label>
+                        {{ form.nombre }}
+                        <small class="text-muted">Nombre que identificará tu negocio</small>
+                    </div>
+                    
+                    <!-- Tipo de negocio -->
+                    <div class="mb-3">
+                        <label for="{{ form.tipo_negocio.id_for_label }}" class="form-label">
+                            <i class="bi bi-tag me-1"></i>
+                            {{ form.tipo_negocio.label }}
+                        </label>
+                        {{ form.tipo_negocio }}
+                        <small class="text-muted">Selecciona la categoría que mejor describa tu negocio</small>
+                    </div>
+                    
+                    <!-- Dirección -->
+                    <div class="mb-3">
+                        <label for="{{ form.direccion.id_for_label }}" class="form-label">
+                            <i class="bi bi-geo-alt me-1"></i>
+                            {{ form.direccion.label }}
+                        </label>
+                        {{ form.direccion }}
+                    </div>
+                    
+                    <!-- Ciudad y Estado -->
+                    <div class="row mb-3">
+                        <div class="col-md-8">
+                            <label for="{{ form.ciudad.id_for_label }}" class="form-label">
+                                <i class="bi bi-building me-1"></i>
+                                {{ form.ciudad.label }}
+                            </label>
+                            {{ form.ciudad }}
+                        </div>
+                        <div class="col-md-4">
+                            <label for="{{ form.estado.id_for_label }}" class="form-label">
+                                {{ form.estado.label }}
+                            </label>
+                            {{ form.estado }}
+                        </div>
+                    </div>
+                    
+                    <!-- Código Postal -->
+                    <div class="mb-4">
+                        <label for="{{ form.codigo_postal.id_for_label }}" class="form-label">
+                            <i class="bi bi-mailbox me-1"></i>
+                            {{ form.codigo_postal.label }}
+                        </label>
+                        {{ form.codigo_postal }}
+                    </div>
+                    
+                    <!-- Botón de envío -->
+                    <button type="submit" class="btn btn-crear w-100">
+                        <i class="bi bi-check-circle me-2"></i>
+                        Crear Mi Negocio
+                    </button>
+                </form>
+            </div>
+        </div>
+        
+        <!-- Footer info -->
+        <div class="text-center mt-4 text-white">
+            <small>
+                <i class="bi bi-info-circle me-1"></i>
+                Podrás modificar esta información después
+            </small>
+        </div>
+    </div>
+</div>
+{% endblock %}
+
+{% block extra_js %}
+<script>
+    // Auto-cerrar alertas
+    setTimeout(function() {
+        const alerts = document.querySelectorAll('.alert');
+        alerts.forEach(function(alert) {
+            const bsAlert = new bootstrap.Alert(alert);
+            bsAlert.close();
+        });
+    }, 5000);
+    
+    // Validación del formulario
+    document.getElementById('crearNegocioForm').addEventListener('submit', function(e) {
+        const nombre = document.getElementById('{{ form.nombre.id_for_label }}').value;
+        const tipoNegocio = document.getElementById('{{ form.tipo_negocio.id_for_label }}').value;
+        const direccion = document.getElementById('{{ form.direccion.id_for_label }}').value;
+        const ciudad = document.getElementById('{{ form.ciudad.id_for_label }}').value;
+        const estado = document.getElementById('{{ form.estado.id_for_label }}').value;
+        const codigoPostal = document.getElementById('{{ form.codigo_postal.id_for_label }}').value;
+        
+        if (!nombre || !tipoNegocio || !direccion || !ciudad || !estado || !codigoPostal) {
+            e.preventDefault();
+            alert('Por favor completa todos los campos obligatorios');
+        }
+    });
+</script>
+{% endblock %}

@@ -1,0 +1,353 @@
+{% extends 'base/base.html' %}
+{% load static %}
+
+{% block title %}Catálogo Maestro - {{ negocio.nombre }}{% endblock %}
+
+{% block breadcrumb_items %}
+<li class="breadcrumb-item">
+    <a href="{% url 'nucleo:dashboard_negocio' negocio.id %}">{{ negocio.nombre }}</a>
+</li>
+<li class="breadcrumb-item">
+    <a href="{% url 'ventas:productos_negocio_list' negocio.id %}">Productos</a>
+</li>
+<li class="breadcrumb-item active">Catálogo Maestro</li>
+{% endblock %}
+
+{% block sidebar %}
+    {% include 'components/sidebar_cliente.html' %}
+{% endblock %}
+
+{% block extra_css %}
+<link rel="stylesheet" href="{% static 'css/catalogo_maestro.css' %}">
+<!-- DOMPurify para sanitización de HTML -->
+<script src="https://cdn.jsdelivr.net/npm/dompurify@3.0.6/dist/purify.min.js" integrity="sha384-nnVj2HHEFR8CnQoqBbL/ej/HC1KeZTu5dPnJQS6Ps9cQ7qsM3N7Xz3HmeZPSKt7v" crossorigin="anonymous"></script>
+{% endblock %}
+
+{% block content %}
+<div class="container">
+    <!-- Header -->
+    <div class="d-flex justify-content-between align-items-center mb-4">
+        <div>
+            <h1 class="h3 mb-0">Catálogo Maestro</h1>
+            <p class="text-muted mb-0">{{ total_productos }} productos en el catálogo</p>
+        </div>
+        <div>
+            <a href="{% url 'ventas:productos_negocio_list' negocio.id %}" class="btn btn-outline-secondary" aria-label="Regresar a mis productos">
+                <i class="bi bi-arrow-left me-2" aria-hidden="true"></i>Ver Mis Productos
+            </a>
+        </div>
+    </div>
+    
+    <!-- Filtros -->
+    <div class="filters-section">
+        <form method="get" class="row g-3">
+            <div class="col-md-10">
+                <label class="form-label">Buscar producto</label>
+                <div class="input-group">
+                    <span class="input-group-text">
+                        <i class="bi bi-upc-scan" aria-hidden="true"></i>
+                    </span>
+                    <input type="text" class="form-control" name="search" value="{{ search }}" 
+                           placeholder="Escribe o escanea código de barras..." 
+                           id="search_input" autocomplete="off" 
+                           data-action="search-realtime"
+                           data-scanner-input="true"
+                           aria-label="Buscar productos por nombre o código de barras"
+                           aria-describedby="search-help">
+                </div>
+                <small class="text-muted" id="search-help">
+                    <i class="bi bi-info-circle" aria-hidden="true"></i> 
+                    Puedes buscar por nombre o escanear directamente el código de barras
+                </small>
+            </div>
+            <div class="col-md-2">
+                <label class="form-label">&nbsp;</label>
+                <div class="d-grid">
+                    <button type="submit" class="btn btn-primary" aria-label="Buscar productos">
+                        <i class="bi bi-search" aria-hidden="true"></i> Buscar
+                    </button>
+                </div>
+            </div>
+        </form>
+    </div>
+    
+    <!-- Resultados de búsqueda en tiempo real -->
+    <div id="search_results" class="search-results-section">
+        <div id="loading_spinner" class="text-center py-4 hidden" role="status" aria-live="polite">
+            <div class="spinner-border text-primary" role="status">
+                <span class="visually-hidden">Buscando...</span>
+            </div>
+            <p class="mt-2 text-muted">Buscando productos...</p>
+        </div>
+        <div id="results_container">
+            <!-- Contenido inicial con productos aleatorios -->
+            <div class="mb-3">
+                <h5 class="mb-0">Productos Disponibles</h5>
+            </div>
+            
+            {% if productos %}
+                {% for producto in productos|slice:":6" %}
+                <div class="search-result-item {% if producto.id in productos_configurados_ids %}already-configured disabled-cursor{% endif %}" 
+                     data-action="{% if producto.id not in productos_configurados_ids %}add-product{% endif %}"
+                     data-producto-id="{{ producto.id }}"
+                     data-producto-nombre="{{ producto.nombre_comercial }}"
+                     data-requiere-pesaje="{{ producto.requiere_pesaje|yesno:'true,false' }}"
+                     data-unidad-medida="{{ producto.get_unidad_medida_display }}">
+                    <div class="search-result-header">
+                        <div class="search-result-name">{{ producto.nombre_comercial }}</div>
+                        <div class="search-result-code">{{ producto.codigo_global }}</div>
+                    </div>
+                    <div class="search-result-details">
+                        {% if producto.codigo_barras %}<strong>Código de Barras:</strong> {{ producto.codigo_barras }} | {% endif %}
+                        {% if producto.marca %}<strong>Marca:</strong> {{ producto.marca }} | {% endif %}
+                        <strong>Categoría:</strong> {{ producto.categoria_maestra.departamento_maestro.nombre }} - {{ producto.categoria_maestra.nombre }}
+                        {% if producto.contenido_formateado %} | <strong>Contenido:</strong> {{ producto.contenido_formateado }}{% endif %}
+                        | <strong>Unidad:</strong> {{ producto.get_unidad_medida_display }}
+                    </div>
+                    {% if producto.id not in productos_configurados_ids %}
+                    <div class="mt-2">
+                        <button class="btn btn-primary btn-sm" type="button" aria-label="Agregar {{ producto.nombre_comercial }} a mi negocio">
+                            <i class="bi bi-plus me-1" aria-hidden="true"></i>Agregar a mi negocio
+                        </button>
+                    </div>
+                    {% endif %}
+                </div>
+                {% endfor %}
+                
+            {% else %}
+                <div class="text-center py-4">
+                    <i class="bi bi-search display-4 text-muted mb-3"></i>
+                    <h4 class="text-muted">No hay productos disponibles</h4>
+                    <p class="text-muted">El catálogo maestro está vacío</p>
+                </div>
+            {% endif %}
+        </div>
+    </div>
+
+</div>
+
+<!-- Modal para agregar producto -->
+<div class="modal fade" id="agregarProductoModal" tabindex="-1" 
+     aria-labelledby="agregarProductoModalLabel" aria-hidden="true"
+     role="dialog" aria-modal="true">
+    <div class="modal-dialog modal-lg">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h5 class="modal-title" id="agregarProductoModalLabel">Agregar Producto</h5>
+                <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Cerrar"></button>
+            </div>
+            <form id="agregarProductoForm" novalidate>
+                <div class="modal-body">
+                    <input type="hidden" id="producto_maestro_id" name="producto_maestro_id">
+                    
+                    <div class="alert alert-info">
+                        <h6 id="producto_nombre"></h6>
+                        <p class="mb-0">Configura los precios y stock inicial para este producto en tu negocio.</p>
+                    </div>
+                    
+                    <div class="row g-3">
+                        <div class="col-md-6">
+                            <label class="form-label" for="precio_compra">Precio de Compra (sin IVA) *</label>
+                            <div class="input-group">
+                                <span class="input-group-text">$</span>
+                                <input type="number" class="form-control" id="precio_compra" name="precio_compra" step="0.01" required aria-required="true" aria-describedby="precio_compra_help">
+                            </div>
+                            <div class="form-text" id="precio_compra_help">Precio que pagas al proveedor sin impuestos</div>
+                        </div>
+                        <div class="col-md-6">
+                            <label class="form-label" for="precio_venta">Precio de Venta (sin IVA) *</label>
+                            <div class="input-group">
+                                <span class="input-group-text">$</span>
+                                <input type="number" class="form-control" id="precio_venta" name="precio_venta" step="0.01" required aria-required="true" aria-describedby="precio_venta_help">
+                            </div>
+                            <div class="form-text" id="precio_venta_help">Precio base sin impuestos</div>
+                        </div>
+                        
+                        <!-- Sección de Mayoreo (Opcional) -->
+                        <div class="col-12">
+                            <div class="form-check form-switch">
+                                <input class="form-check-input" type="checkbox" id="activarMayoreo" data-action="toggle-mayoreo">
+                                <label class="form-check-label" for="activarMayoreo">
+                                    <i class="bi bi-boxes me-1"></i>
+                                    Ofrecer precio especial por mayoreo
+                                </label>
+                            </div>
+                        </div>
+                        
+                        <div class="col-md-6 hidden" id="precioMayoreoDiv">
+                            <label class="form-label" for="precio_mayoreo">Precio de Mayoreo</label>
+                            <div class="input-group">
+                                <span class="input-group-text">$</span>
+                                <input type="number" class="form-control" name="precio_mayoreo" step="0.01" id="precio_mayoreo" aria-describedby="precio_mayoreo_help">
+                            </div>
+                            <small class="text-muted" id="precio_mayoreo_help">Debe ser menor al precio normal</small>
+                        </div>
+                        <div class="col-md-6 hidden" id="cantidadMayoreoDiv">
+                            <label class="form-label" for="cantidad_mayoreo">Cantidad Mínima</label>
+                            <input type="number" class="form-control" name="cantidad_mayoreo" value="12" id="cantidad_mayoreo" aria-describedby="cantidad_mayoreo_help">
+                            <small class="text-muted" id="cantidad_mayoreo_help">Unidades mínimas para aplicar mayoreo</small>
+                        </div>
+                        <div class="col-md-6">
+                            <label class="form-label" for="stock_inicial">Stock Inicial</label>
+                            <input type="number" class="form-control" name="stock_inicial" id="stock_inicial" value="0" step="0.01" aria-describedby="stock_inicial_help">
+                            <div class="form-text" id="stock_inicial_help">Cantidad inicial en inventario</div>
+                        </div>
+                        <div class="col-md-6">
+                            <label class="form-label" for="stock_minimo_modal">Stock Mínimo</label>
+                            <input type="number" class="form-control" name="stock_minimo" id="stock_minimo_modal" value="5" step="0.01" aria-describedby="stock_minimo_help">
+                            <div class="form-text" id="stock_minimo_help">Cantidad mínima antes de alerta</div>
+                        </div>
+                        <div class="col-12">
+                            <label class="form-label" for="sku_local">SKU Local (Opcional)</label>
+                            <input type="text" class="form-control" id="sku_local" name="sku_local" 
+                                   placeholder="Código interno de tu negocio" aria-describedby="sku_local_help">
+                            <small class="text-muted" id="sku_local_help">Código opcional para identificación interna</small>
+                        </div>
+                    </div>
+                </div>
+                <div class="modal-footer">
+                    <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Cancelar</button>
+                    <button type="submit" class="btn btn-primary" aria-label="Agregar producto al inventario">
+                        <i class="bi bi-plus-circle me-2" aria-hidden="true"></i>Agregar Producto
+                    </button>
+                </div>
+            </form>
+        </div>
+    </div>
+</div>
+
+<!-- Modal para crear producto personalizado -->
+<div class="modal fade" id="crearProductoModal" tabindex="-1" 
+     aria-labelledby="crearProductoModalLabel" aria-hidden="true"
+     role="dialog" aria-modal="true">
+    <div class="modal-dialog modal-lg">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h5 class="modal-title" id="crearProductoModalLabel">Crear Producto Personalizado</h5>
+                <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Cerrar"></button>
+            </div>
+            <form id="crearProductoForm" novalidate>
+                <div class="modal-body">
+                    <div class="alert alert-info">
+                        <h6><i class="bi bi-info-circle me-2"></i>Producto no encontrado - Completa los datos para crearlo.</h6>
+                    </div>
+                    
+                    <div class="row g-3">
+                        <div class="col-md-6">
+                            <label class="form-label" for="nombre_comercial_crear">Nombre del Producto *</label>
+                            <input type="text" class="form-control" name="nombre_comercial" id="nombre_comercial_crear" required aria-required="true">
+                        </div>
+                        
+                        <div class="col-md-6">
+                            <label class="form-label" for="codigo_barras_crear">Código de Barras</label>
+                            <input type="text" class="form-control" name="codigo_barras" id="codigo_barras_crear" 
+                                   placeholder="Opcional - se generará automáticamente" aria-describedby="codigo_barras_help">
+                            <div class="form-text" id="codigo_barras_help">Déjalo vacío para generar automáticamente</div>
+                        </div>
+                        
+                        <div class="col-md-6">
+                            <label class="form-label" for="marca_crear">Marca/Fabricante</label>
+                            <input type="text" class="form-control" id="marca_crear" name="marca" 
+                                   placeholder="Ej: Coca-Cola, Bimbo, Truper..." aria-describedby="marca_help">
+                            <div class="form-text" id="marca_help">Opcional - Deja vacío si es producto genérico</div>
+                        </div>
+                        
+                        <div class="col-md-6">
+                            <label class="form-label" for="unidad_medida_crear">Unidad de Medida *</label>
+                            <select class="form-select" id="unidad_medida_crear" name="unidad_medida" required aria-required="true">
+                                <option value="">Seleccionar...</option>
+                                <option value="pieza">Pieza</option>
+                                <option value="caja">Caja</option>
+                                <option value="paquete">Paquete</option>
+                                <option value="kg">Kilogramo</option>
+                                <option value="g">Gramo</option>
+                                <option value="l">Litro</option>
+                                <option value="ml">Mililitro</option>
+                                <option value="lata">Lata</option>
+                                <option value="botella">Botella</option>
+                                <option value="frasco">Frasco</option>
+                            </select>
+                        </div>
+                        
+                        <div class="col-md-6">
+                            <div class="form-check form-switch mt-4">
+                                <input class="form-check-input" type="checkbox" name="requiere_pesaje" id="requiere_pesaje_crear">
+                                <label class="form-check-label" for="requiere_pesaje_crear">
+                                    Requiere Pesaje (a granel)
+                                </label>
+                            </div>
+                        </div>
+                        
+                        <div class="col-md-6">
+                            <div class="form-check form-switch mt-4">
+                                <input class="form-check-input" type="checkbox" name="aplica_iva" id="aplica_iva_crear" checked>
+                                <label class="form-check-label" for="aplica_iva_crear">
+                                    Aplica IVA
+                                </label>
+                            </div>
+                        </div>
+                        
+                        <div class="col-md-6">
+                            <label class="form-label" for="precio_compra_crear">Precio de Compra (sin IVA) *</label>
+                            <div class="input-group">
+                                <span class="input-group-text">$</span>
+                                <input type="number" class="form-control" id="precio_compra_crear" name="precio_compra" step="0.01" required aria-required="true">
+                            </div>
+                        </div>
+                        
+                        <div class="col-md-6">
+                            <label class="form-label" for="precio_venta_crear">Precio de Venta (sin IVA) *</label>
+                            <div class="input-group">
+                                <span class="input-group-text">$</span>
+                                <input type="number" class="form-control" id="precio_venta_crear" name="precio_venta" step="0.01" required aria-required="true">
+                            </div>
+                        </div>
+                        
+                        <div class="col-md-6">
+                            <label class="form-label" for="stock_inicial_crear">Stock Inicial</label>
+                            <input type="number" class="form-control" name="stock_inicial" value="0" step="0.01" id="stock_inicial_crear" aria-describedby="stock_inicial_crear_help">
+                            <small class="text-muted" id="stock_inicial_crear_help">Cantidad inicial en inventario</small>
+                        </div>
+                        
+                        <div class="col-md-6">
+                            <label class="form-label" for="stock_minimo_crear">Stock Mínimo</label>
+                            <input type="number" class="form-control" name="stock_minimo" value="5" step="0.01" id="stock_minimo_crear" aria-describedby="stock_minimo_crear_help">
+                            <small class="text-muted" id="stock_minimo_crear_help">Cantidad mínima antes de alerta</small>
+                        </div>
+                        
+                        <div class="col-md-6">
+                            <label class="form-label" for="sku_local_crear">SKU Local</label>
+                            <input type="text" class="form-control" id="sku_local_crear" name="sku_local" 
+                                   placeholder="Código interno de tu negocio" aria-describedby="sku_local_crear_help">
+                            <small class="text-muted" id="sku_local_crear_help">Código opcional para identificación interna</small>
+                        </div>
+                    </div>
+                </div>
+                <div class="modal-footer">
+                    <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Cancelar</button>
+                    <button type="submit" class="btn btn-primary" aria-label="Crear y agregar producto personalizado">
+                        <i class="bi bi-save me-2" aria-hidden="true"></i>Crear y Agregar Producto
+                    </button>
+                </div>
+            </form>
+        </div>
+    </div>
+</div>
+
+<!-- Contenedor de notificaciones toast -->
+<div class="toast-container" id="toastContainer" role="region" aria-live="polite" aria-label="Notificaciones"></div>
+{% endblock %}
+
+{% block extra_js %}
+<script>
+// Configuración global para el módulo CatalogoMaestro
+window.catalogoConfig = {
+    searchUrl: '{% url "ventas:buscar_productos_ajax" negocio.id %}',
+    agregarUrl: '{% url "ventas:agregar_producto_ajax" negocio.id %}',
+    crearUrl: '{% url "ventas:crear_producto_personalizado" negocio.id %}',
+    productosUrl: '{% url "ventas:productos_negocio_list" negocio.id %}',
+    csrfToken: '{{ csrf_token }}'
+};
+</script>
+<script src="{% static 'js/catalogo_maestro.js' %}"></script>
+{% endblock %}
